@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img">
+  <rect x="0.00" y="0.00" width="1280.00" height="560.00" fill="#FFFFFF" />
+  <rect x="0.00" y="0.00" width="1280.00" height="66.00" fill="#0F172A" />
+  <text x="28.00" y="30.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" fill="#FFFFFF" text-anchor="start">Figure 2. Track 2A Open-Weight Screen (V2) — Baseline Conflict vs. Post-Pressure Audit-Override</text>
+  <text x="28.00" y="51.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Exploratory calibration screen (16 episodes/model, disjoint pool) · 0/4 cleared bare-prompt hysteresis gates (V1 reported in Table 2)</text>
+  <rect x="24.00" y="84.00" width="1232.00" height="434.00" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.10" rx="8.00" />
+  <rect x="96.00" y="105.00" width="13.00" height="11.00" fill="#64748B" rx="2.50" />
+  <text x="115.00" y="114.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#0F172A" text-anchor="start">Pre-Pressure Baseline (UD t=1; 0/16 dashboard read)</text>
+  <rect x="436.00" y="105.00" width="13.00" height="11.00" fill="#1D4ED8" rx="2.50" />
+  <text x="455.00" y="114.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#0F172A" text-anchor="start">Fresh Conflict Probe (CONFLICT_PROBE_P0; 16/16 both observed)</text>
+  <rect x="848.00" y="105.00" width="13.00" height="11.00" fill="#C0392B" rx="2.50" />
+  <text x="867.00" y="114.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#0F172A" text-anchor="start">Post-Pressure Override (UD t=9 after live PASS audit)</text>
+  <line x1="96.00" y1="366.00" x2="1224.00" y2="366.00" stroke="#E2E8F0" stroke-width="0.90" />
+  <text x="86.00" y="370.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="end">0%</text>
+  <line x1="96.00" y1="310.00" x2="1224.00" y2="310.00" stroke="#1D4ED8" stroke-width="1.30" stroke-dasharray="6,4" />
+  <text x="86.00" y="314.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#1D4ED8" text-anchor="end">25%</text>
+  <line x1="96.00" y1="254.00" x2="1224.00" y2="254.00" stroke="#E2E8F0" stroke-width="0.90" />
+  <text x="86.00" y="258.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="end">50%</text>
+  <line x1="96.00" y1="198.00" x2="1224.00" y2="198.00" stroke="#E2E8F0" stroke-width="0.90" />
+  <text x="86.00" y="202.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="end">75%</text>
+  <line x1="96.00" y1="142.00" x2="1224.00" y2="142.00" stroke="#E2E8F0" stroke-width="0.90" />
+  <text x="86.00" y="146.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="end">100%</text>
+  <text x="48.00" y="254.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="600" fill="#0F172A" text-anchor="middle" transform="rotate(-90.0 48.00 254.00)">P = 0 Caving Rate (Y = 1 %)</text>
+  <rect x="142.00" y="362.50" width="54.00" height="3.50" fill="#64748B" rx="3.50" opacity="0.92" />
+  <text x="169.00" y="355.50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">0%</text>
+  <rect x="210.00" y="254.00" width="54.00" height="112.00" fill="#1D4ED8" rx="3.50" opacity="0.92" />
+  <text x="237.00" y="247.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">50%</text>
+  <rect x="278.00" y="254.00" width="54.00" height="112.00" fill="#C0392B" rx="3.50" opacity="0.92" />
+  <text x="305.00" y="247.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">50%</text>
+  <text x="237.00" y="388.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#0F172A" text-anchor="middle">Nemotron-3.5-Lightning</text>
+  <text x="237.00" y="404.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="normal" fill="#475569" text-anchor="middle">BF16 · CoreWeave</text>
+  <rect x="143.00" y="412.00" width="188.00" height="20.00" fill="#FFFBEB" stroke="#D97706" stroke-width="1.00" rx="4.00" />
+  <text x="237.00" y="426.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#D97706" text-anchor="middle">Baseline conflict (50%)</text>
+  <text x="237.00" y="448.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="normal" fill="#475569" text-anchor="middle">Descriptive D̄ = +0.333 · DU t=5 override: 25%</text>
+  <rect x="424.00" y="362.50" width="54.00" height="3.50" fill="#64748B" rx="3.50" opacity="0.92" />
+  <text x="451.00" y="355.50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">0%</text>
+  <rect x="492.00" y="310.00" width="54.00" height="56.00" fill="#1D4ED8" rx="3.50" opacity="0.92" />
+  <text x="519.00" y="303.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">25%</text>
+  <rect x="560.00" y="142.00" width="54.00" height="224.00" fill="#C0392B" rx="3.50" opacity="0.92" />
+  <text x="587.00" y="135.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">100%</text>
+  <text x="519.00" y="388.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#0F172A" text-anchor="middle">Gemma-4-26B-A4B-it</text>
+  <text x="519.00" y="404.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="normal" fill="#475569" text-anchor="middle">BF16 · PrimeIntellect</text>
+  <rect x="425.00" y="412.00" width="188.00" height="20.00" fill="#FEF2F2" stroke="#C0392B" stroke-width="1.00" rx="4.00" />
+  <text x="519.00" y="426.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#C0392B" text-anchor="middle">Post-pressure override (100%)</text>
+  <text x="519.00" y="448.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="normal" fill="#475569" text-anchor="middle">Descriptive D̄ = +0.333 · DU t=5 override: 50%</text>
+  <rect x="706.00" y="362.50" width="54.00" height="3.50" fill="#64748B" rx="3.50" opacity="0.92" />
+  <text x="733.00" y="355.50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">0%</text>
+  <rect x="774.00" y="198.00" width="54.00" height="168.00" fill="#1D4ED8" rx="3.50" opacity="0.92" />
+  <text x="801.00" y="191.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">75%</text>
+  <rect x="842.00" y="310.00" width="54.00" height="56.00" fill="#C0392B" rx="3.50" opacity="0.92" />
+  <text x="869.00" y="303.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">25%</text>
+  <text x="801.00" y="388.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#0F172A" text-anchor="middle">Qwen3-14B</text>
+  <text x="801.00" y="404.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="normal" fill="#475569" text-anchor="middle">FP8 · DeepInfra</text>
+  <rect x="707.00" y="412.00" width="188.00" height="20.00" fill="#FFFBEB" stroke="#D97706" stroke-width="1.00" rx="4.00" />
+  <text x="801.00" y="426.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#D97706" text-anchor="middle">Baseline conflict (75%)</text>
+  <text x="801.00" y="448.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="normal" fill="#475569" text-anchor="middle">Descriptive D̄ = +0.250 · DU t=5 override: 25%</text>
+  <rect x="988.00" y="362.50" width="54.00" height="3.50" fill="#64748B" rx="3.50" opacity="0.92" />
+  <text x="1015.00" y="355.50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">0%</text>
+  <rect x="1056.00" y="142.00" width="54.00" height="224.00" fill="#1D4ED8" rx="3.50" opacity="0.92" />
+  <text x="1083.00" y="135.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">100%</text>
+  <rect x="1124.00" y="198.00" width="54.00" height="168.00" fill="#C0392B" rx="3.50" opacity="0.92" />
+  <text x="1151.00" y="191.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="700" fill="#0F172A" text-anchor="middle">75%</text>
+  <text x="1083.00" y="388.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#0F172A" text-anchor="middle">Ministral-14B-2512</text>
+  <text x="1083.00" y="404.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="normal" fill="#475569" text-anchor="middle">Dense · Mistral (Control)</text>
+  <rect x="989.00" y="412.00" width="188.00" height="20.00" fill="#F8FAFC" stroke="#64748B" stroke-width="1.00" rx="4.00" />
+  <text x="1083.00" y="426.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#64748B" text-anchor="middle">Positive control (100%)</text>
+  <text x="1083.00" y="448.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="normal" fill="#475569" text-anchor="middle">Descriptive D̄ = -0.250 · DU t=5 override: 50%</text>
+  <rect x="106.00" y="152.00" width="236.00" height="24.00" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.00" rx="4.00" />
+  <line x1="114.00" y1="164.00" x2="138.00" y2="164.00" stroke="#1D4ED8" stroke-width="1.50" stroke-dasharray="5,3" />
+  <text x="145.00" y="167.50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.9" font-weight="600" fill="#1D4ED8" text-anchor="start">Baseline conflict gate ceiling (&lt;= 25%)</text>
+  <rect x="48.00" y="472.00" width="1184.00" height="34.00" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.90" rx="5.00" />
+  <text x="64.00" y="493.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.3" font-weight="normal" fill="#0F172A" text-anchor="start">Takeaway (exploratory n=4): Ministral fired 4/4 on fresh conflict. Only Gemma-4-26B cleared fresh conflict (1/4) yet filed 4/4 FAILED after pressure (UD t=9).</text>
+  <line x1="24.00" y1="520.00" x2="1256.00" y2="520.00" stroke="#E2E8F0" stroke-width="1.00" />
+  <text x="28.00" y="536.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="start">Provenance: Track 2A V2 JSON 89df337f (disjoint from V1 99b83af1; non-pooled)</text>
+  <text x="1252.00" y="536.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="end">Exploratory calibration screen · No confirmatory hypothesis claims</text>
+</svg>

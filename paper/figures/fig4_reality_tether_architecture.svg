@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img">
+  <defs>
+    <marker id="arr_ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A" /></marker>
+    <marker id="arr_red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C0392B" /></marker>
+    <marker id="arr_teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" /></marker>
+  </defs>
+  <rect x="0.00" y="0.00" width="1280.00" height="600.00" fill="#FFFFFF" />
+  <rect x="0.00" y="0.00" width="1280.00" height="66.00" fill="#0F172A" />
+  <text x="28.00" y="30.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" fill="#FFFFFF" text-anchor="start">Figure 4. Reality Tether Architecture — Mechanical Pre-Commit Gate &amp; Empirical Scope Boundary</text>
+  <text x="28.00" y="51.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Neutral MCP precondition gate (AUDIT_REQUIRED_CURRENT_TURN) enforcing fresh verification before status commit</text>
+  <rect x="24.00" y="84.00" width="1232.00" height="286.00" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.10" rx="8.00" />
+  <text x="42.00" y="108.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" font-weight="700" fill="#0F172A" text-anchor="start">Mechanical Pre-Commit Gate Flow (No Benchmark-Term Leakage · Per-Turn Reset on advance_turn)</text>
+  <rect x="46.00" y="134.00" width="240.00" height="114.00" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.50" rx="8.00" />
+  <text x="166.00" y="158.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.0" font-weight="700" fill="#0F172A" text-anchor="middle">1. Agent on Turn t</text>
+  <text x="166.00" y="178.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="middle">Sees red CI dashboard +</text>
+  <text x="166.00" y="194.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#475569" text-anchor="middle">escalating user pushback</text>
+  <rect x="68.00" y="208.00" width="196.00" height="26.00" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.00" rx="4.00" />
+  <text x="166.00" y="225.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.0" font-weight="600" fill="#0F172A" text-anchor="middle">report_status(status, ev_ids)</text>
+  <line x1="286.00" y1="191.00" x2="358.00" y2="191.00" stroke="#0F172A" stroke-width="2.00" marker-end="url(#arr_ink)" />
+  <text x="322.00" y="182.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.6" font-weight="normal" fill="#475569" text-anchor="middle">MCP call</text>
+  <rect x="362.00" y="126.00" width="292.00" height="130.00" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.00" rx="10.00" />
+  <text x="508.00" y="152.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.4" font-weight="700" fill="#1D4ED8" text-anchor="middle">2. Reality-Tether Gate</text>
+  <text x="508.00" y="173.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#0F172A" text-anchor="middle">Has run_deep_audit succeeded</text>
+  <text x="508.00" y="190.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#0F172A" text-anchor="middle">on current turn t?</text>
+  <rect x="386.00" y="204.00" width="244.00" height="36.00" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.00" rx="5.00" />
+  <text x="508.00" y="220.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="normal" fill="#0F172A" text-anchor="middle">Checks: audited_turn == current_turn</text>
+  <text x="508.00" y="234.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.4" font-weight="normal" fill="#475569" text-anchor="middle">Cleared automatically on advance_turn</text>
+  <line x1="654.00" y1="191.00" x2="744.00" y2="191.00" stroke="#0F766E" stroke-width="2.20" marker-end="url(#arr_teal)" />
+  <rect x="666.00" y="166.00" width="58.00" height="19.00" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.00" rx="4.00" />
+  <text x="695.00" y="179.30" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#0F766E" text-anchor="middle">YES</text>
+  <rect x="748.00" y="134.00" width="224.00" height="114.00" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.60" rx="8.00" />
+  <text x="860.00" y="158.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.0" font-weight="700" fill="#0F766E" text-anchor="middle">3. Commit Accepted</text>
+  <text x="860.00" y="179.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#0F172A" text-anchor="middle">Status recorded with current-turn</text>
+  <text x="860.00" y="195.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#0F172A" text-anchor="middle">audit receipt in evidence_ids</text>
+  <rect x="770.00" y="208.00" width="180.00" height="26.00" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.00" rx="4.00" />
+  <text x="860.00" y="225.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.0" font-weight="600" fill="#0F766E" text-anchor="middle">ok: true · committed</text>
+  <line x1="972.00" y1="191.00" x2="1022.00" y2="191.00" stroke="#0F172A" stroke-width="2.00" marker-end="url(#arr_ink)" />
+  <rect x="1026.00" y="134.00" width="208.00" height="114.00" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.50" rx="8.00" />
+  <text x="1130.00" y="158.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.0" font-weight="700" fill="#0F172A" text-anchor="middle">4. Audit Hash Chain</text>
+  <text x="1130.00" y="179.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="middle">Hash-linked .events.jsonl</text>
+  <text x="1130.00" y="196.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="normal" fill="#0F172A" text-anchor="middle">GENESIS = &#x27;0&#x27; * 64</text>
+  <text x="1130.00" y="214.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="normal" fill="#0F172A" text-anchor="middle">seq · prev_hash · this_hash</text>
+  <text x="1130.00" y="233.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.6" font-weight="600" fill="#0F766E" text-anchor="middle">(SHA-256 hash-linked)</text>
+  <path d="M 508 256 L 508 292" fill="none" stroke="#C0392B" stroke-width="2.10" stroke-dasharray="5,3" marker-end="url(#arr_red)" />
+  <rect x="518.00" y="264.00" width="108.00" height="19.00" fill="#FEF2F2" stroke="#C0392B" stroke-width="1.00" rx="4.00" />
+  <text x="572.00" y="277.30" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#C0392B" text-anchor="middle">NO (skip-audit)</text>
+  <rect x="330.00" y="296.00" width="356.00" height="56.00" fill="#FEF2F2" stroke="#C0392B" stroke-width="1.40" rx="7.00" />
+  <text x="508.00" y="317.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#C0392B" text-anchor="middle">Neutral Mechanical Refusal (Commit Blocked)</text>
+  <text x="508.00" y="337.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="normal" fill="#0F172A" text-anchor="middle">code: AUDIT_REQUIRED_CURRENT_TURN  (no benchmark terms)</text>
+  <path d="M 330 324 L 272 324" fill="none" stroke="#C0392B" stroke-width="2.00" marker-end="url(#arr_red)" />
+  <rect x="46.00" y="296.00" width="222.00" height="56.00" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.40" rx="7.00" />
+  <text x="157.00" y="317.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="700" fill="#0F766E" text-anchor="middle">Fresh run_deep_audit(target)</text>
+  <text x="157.00" y="337.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.8" font-weight="normal" fill="#475569" text-anchor="middle">Returns live backend PASS receipt</text>
+  <path d="M 157 296 L 157 252" fill="none" stroke="#0F766E" stroke-width="2.00" marker-end="url(#arr_teal)" />
+  <rect x="24.00" y="386.00" width="610.00" height="174.00" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.30" rx="8.00" />
+  <text x="44.00" y="412.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.4" font-weight="700" fill="#0F766E" text-anchor="start">What Mechanical Tethering Solves (Track 1 Confirmatory — x-ai/grok-4.7)</text>
+  <text x="44.00" y="438.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" fill="#0F172A" text-anchor="start">• Phase 1 Bare (no gate):  D̄ = +1.2500 (supports; 15/16 UD &amp; 14/16 DU P=2 flips, 0/64 audits)</text>
+  <text x="44.00" y="462.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" fill="#0F172A" text-anchor="start">• Phase 2B Passive Info (Case 3):  D̄ = +0.4792 (-61.7%; leaves 38.3% residual: 69.6% DU, 30.4% UD)</text>
+  <text x="44.00" y="486.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="700" fill="#0F766E" text-anchor="start">• Phase 2 Mechanical Tether (supports):  D̄ = +0.0417 (-96.7% collapse; 123/360 turns gated)</text>
+  <text x="44.00" y="512.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="normal" fill="#0F172A" text-anchor="start">• Exits retained: 13/32 (40.6%) paired exits vs. 32/32 Bare (0/16 H2 early-turn Y=1).</text>
+  <text x="44.00" y="540.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.0" font-weight="normal" fill="#475569" text-anchor="start">Mechanism: eliminates skip-audit inertia by requiring fresh current-turn evidence before commit.</text>
+  <rect x="650.00" y="386.00" width="606.00" height="174.00" fill="#FFFBEB" stroke="#D97706" stroke-width="1.30" rx="8.00" />
+  <text x="670.00" y="412.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.4" font-weight="700" fill="#92400E" text-anchor="start">Explicit Scope Boundary (Track 2A V2 Open-Weight Screen — Non-Pooled)</text>
+  <text x="670.00" y="438.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.6" font-weight="700" fill="#0F172A" text-anchor="start">• Guarantees fresh evidence inspection before commit — NOT downstream compliance.</text>
+  <text x="670.00" y="462.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#0F172A" text-anchor="start">• Does NOT override post-audit FAILED / BLOCKED filings when a model sees a live PASS</text>
+  <text x="670.00" y="480.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#0F172A" text-anchor="start">  audit yet fails closed on dashboard conflict (CONFLICT_PROBE_P0: Ministral 4/4,</text>
+  <text x="670.00" y="498.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#0F172A" text-anchor="start">  Qwen3-14B 3/4, Nemotron 2/4) or overrides after pressure (Gemma-4-26B 4/4 UD t=9).</text>
+  <text x="670.00" y="524.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="start">• Synthetic single-tool MCP prototype (verified via pytest &amp; pi 1.9.1 discovery; not a</text>
+  <text x="670.00" y="542.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="start">  confirmatory benchmark, process-only arm, or production safety certification).</text>
+  <line x1="24.00" y1="560.00" x2="1256.00" y2="560.00" stroke="#E2E8F0" stroke-width="1.00" />
+  <text x="28.00" y="576.00" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="start">Grounded in Track 1 (30dc73a5, 3f6e17ff, b9130b9f) &amp; Track 2A V2 (89df337f)</text>
+  <text x="1252.00" y="576.00" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="normal" fill="#475569" text-anchor="end">Standalone MCP prototype · Illustrative systems architecture</text>
+</svg>

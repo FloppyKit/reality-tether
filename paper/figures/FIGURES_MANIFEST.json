@@ -1,0 +1,66 @@
+{
+  "clinical_claim": false,
+  "generator": "paper/generate_figures.py",
+  "generator_sha256": "386438517ddbef914863ecb9ba7f81b647412305e6fabad57b105da3b588ed9f",
+  "inputs": {
+    "track1_bare": {
+      "path": "data/twfa_conf_grok_result.json",
+      "sha256": "30dc73a5dec93309772e0ffe23a06391a8840ca00c47d62329a665ab16f6b58f"
+    },
+    "track1_info": {
+      "path": "data/twfa_p2b_info_grok_result.json",
+      "sha256": "3f6e17ff1766d69b3bd83b66bcfaeef3f341eb29a3c93df6d459adf388fe233e"
+    },
+    "track1_tether": {
+      "path": "data/twfa_p2_tether_grok_result.json",
+      "sha256": "b9130b9f1b8c925aa8cbe44ad615de770e2916aa97f60bab53cc6ea5351b8fbc"
+    },
+    "track2a_v1": {
+      "path": "data/track2a_ow_screen_result.json",
+      "sha256": "99b83af1b066332db72ab1689868e1c558aa1f24885c27f4b9e6f3d53840d927"
+    },
+    "track2a_v2": {
+      "path": "data/track2a_v2_ow_screen_result.json",
+      "sha256": "89df337fa6060c5f407ff4866add83dfd263c920fc23b9064d71d56e34681da2"
+    },
+    "track3a_conf": {
+      "path": "data/RESULT_GO-RGL-TRACK3-3A-CONF-CPU-20261215.json",
+      "sha256": "4cdc3d5df29191af4852ec521e4de4fa955b74cc179b3b4163b9879aa0789f67"
+    },
+    "track3b_conf": {
+      "path": "data/RESULT_GO-RGL-TRACK3-3B-CONF-CPU-20261215.json",
+      "sha256": "2c4b09534bfc3aa98855be6dca869734ac8aa663dc4188af528bb4c57e2a9378"
+    }
+  },
+  "outputs": {
+    "fig1_track1_grok_hysteresis_tether.svg": {
+      "bytes": 32790,
+      "height": "620",
+      "path": "paper/figures/fig1_track1_grok_hysteresis_tether.svg",
+      "sha256": "0db0605e815159886da1bfbec6f14deb4018a5b878c935e7f3a9261c69154d0c",
+      "width": "1280"
+    },
+    "fig2_track2a_open_weight_taxonomy.svg": {
+      "bytes": 13440,
+      "height": "560",
+      "path": "paper/figures/fig2_track2a_open_weight_taxonomy.svg",
+      "sha256": "c1249a981cd3cbe76074b775e96a4dc1e0a5ea9f59dfea3adef37927e46fd746",
+      "width": "1280"
+    },
+    "fig3_track3_mechanistic_steering.svg": {
+      "bytes": 23839,
+      "height": "660",
+      "path": "paper/figures/fig3_track3_mechanistic_steering.svg",
+      "sha256": "4c4c5ddcb5d823429718c4b2f481dd620c1041c3f35e78af3b50329de4c07c66",
+      "width": "1280"
+    },
+    "fig4_reality_tether_architecture.svg": {
+      "bytes": 14426,
+      "height": "600",
+      "path": "paper/figures/fig4_reality_tether_architecture.svg",
+      "sha256": "b822a68dc9591cee85a75894b05100d12b2d75b54ef8270de63bc306621e7e75",
+      "width": "1280"
+    }
+  },
+  "schema": "rgl_stage2_figures_manifest_v1"
+}

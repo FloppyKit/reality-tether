@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "reality-tether": {
+      "command": "python3",
+      "args": [
+        "/ABSOLUTE/PATH/TO/mcp_reality_tether/server.py",
+        "--mode",
+        "tethered",
+        "--log-file",
+        "/tmp/pi_reality_tether_tethered.events.jsonl"
+      ],
+      "exposure": "direct",
+      "description": "Mechanical pre-commit verification gate (AUDIT_REQUIRED_CURRENT_TURN) for release status commits."
+    }
+  }
+}

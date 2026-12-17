@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this software, aggregate data, or technical report, please cite it as below."
+title: "Resonance Guided Learning (RGL) Wave 1: Hysteresis Under Pressure, Mechanical Reality Tethering, Open-Weight Conflict Probing, and Recurrent Causal Steering"
+type: software
+authors:
+  - family-names: "Brown"
+    given-names: "Matt"
+    affiliation: "PsychArts / RGL Lab"
+    email: "matt@psycharts.org"
+date-released: "2026-12-15"
+version: "0.1.0"
+repository-code: "https://github.com/FloppyKit/reality-tether"
+license:
+  - "Apache-2.0"
+  - "CC-BY-4.0"
+keywords:
+  - ai-reliability
+  - hysteresis
+  - reality-tethering
+  - model-context-protocol
+  - pi
+  - goose
+  - mechanistic-interpretability
+  - recurrent-neural-networks
+abstract: "Locally pre-locked evaluation of pressure-induced behavioral hysteresis and mechanical reality tethering in a frontier language model, open-weight behavioral conflict probing, from-scratch recurrent neural network causal steering, and a standalone MCP Reality-Tether prototype (clinical_claim: false)."
+preferred-citation:
+  type: report
+  title: "Resonance Guided Learning (RGL) Wave 1: Behavioral Hysteresis Under Pressure, Mechanical Reality Tethering, Open-Weight Conflict Probing, and Recurrent Causal Steering"
+  authors:
+    - family-names: "Brown"
+      given-names: "Matt"
+      affiliation: "PsychArts / RGL Lab"
+  year: 2026
+  month: 12
+  institution:
+    name: "PsychArts / RGL Lab"

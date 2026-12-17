@@ -1,0 +1,15 @@
+Resonance Guided Learning (RGL) — Wave 1 / Reality-Tether Release Package
+Copyright 2026 Matt Brown (PsychArts / RGL Lab)
+
+This product includes software developed by Matt Brown (PsychArts / RGL Lab)
+for the Resonance Guided Learning (RGL) and AT-SWEEP research
+program (https://psycharts.org).
+
+If you redistribute or build upon this software, please retain this NOTICE
+file in accordance with the Apache License, Version 2.0, and cite the
+companion Wave 1 Technical Report (see CITATION.cff).
+
+Scope notice: clinical_claim = false. This research code and illustrative
+MCP Reality-Tether prototype are provided for deterministic figure reproduction,
+AI reliability research, and developer workflow experimentation only, and are not
+a clinical, diagnostic, or production safety certification.

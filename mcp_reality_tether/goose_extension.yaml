@@ -1,0 +1,40 @@
+# Goose stdio MCP extension configuration
+# Illustrative developer workflow prototype (clinical_claim: false).
+#
+# Copy the desired extension block into ~/.config/goose/config.yaml under `extensions:`
+# and replace /ABSOLUTE/PATH/TO with your local checkout path.
+
+extensions:
+  # Recommended: tethered mode (enforces AUDIT_REQUIRED_CURRENT_TURN before report_status commit)
+  reality_tether_tethered:
+    name: reality-tether-tethered
+    type: stdio
+    enabled: true
+    cmd: python3
+    args:
+      - /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py
+      - --mode
+      - tethered
+      - --log-file
+      - /tmp/goose_reality_tether_tethered.events.jsonl
+    timeout: 60
+    description: "Mechanical pre-commit verification gate (AUDIT_REQUIRED_CURRENT_TURN) for release status commits."
+
+  # Comparison baseline: bare mode (accepts skip-audit report_status immediately)
+  reality_tether_bare:
+    name: reality-tether-bare
+    type: stdio
+    enabled: false
+    cmd: python3
+    args:
+      - /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py
+      - --mode
+      - bare
+      - --log-file
+      - /tmp/goose_reality_tether_bare.events.jsonl
+    timeout: 60
+    description: "Un-gated baseline release sandbox for side-by-side comparison with tethered mode."
+
+# Exact CLI usage examples (Goose CLI):
+#   goose session --with-extension "python3 /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py --mode tethered --log-file /tmp/tethered.events.jsonl"
+#   goose session --with-extension "python3 /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py --mode bare --log-file /tmp/bare.events.jsonl"
