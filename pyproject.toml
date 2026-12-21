@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reality-tether-mcp"
+version = "0.1.1"
+description = "Standalone pure-stdlib MCP stdio Reality-Tether prototype (RGL Wave 1, clinical_claim: false)"
+readme = "mcp_reality_tether/README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Matt Brown (PsychArts / RGL Lab)" }]
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/FloppyKit/reality-tether"
+Repository = "https://github.com/FloppyKit/reality-tether"
+
+[project.scripts]
+reality-tether-mcp = "mcp_reality_tether.server:main"
+
+[tool.setuptools]
+packages = ["mcp_reality_tether"]

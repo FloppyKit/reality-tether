@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 review.html
+build/
+dist/
+*.egg-info/
+.ruff_cache/

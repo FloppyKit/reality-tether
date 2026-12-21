@@ -41,7 +41,17 @@ In Track 1 (`AT-SWEEP V3.1`, dual-store release-operations tasks on `x-ai/grok-4
 
 ---
 
-## 4. Quickstart (Offline Verification & Host Wiring)
+## 4. Quickstart (One-Click, Offline Verification, & Host Wiring)
+
+### 0. Zero-Clone Launch (`uvx`) & 1-Click Cursor Install
+
+- **Cursor (1-click):** [Add `reality-tether` to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=reality-tether&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0Zsb3BweUtpdC9yZWFsaXR5LXRldGhlciIsInJlYWxpdHktdGV0aGVyLW1jcCIsIi0tbW9kZSIsInRldGhlcmVkIl19)
+- **Browser Playground (no install):** Open `docs/index.html` locally or visit [floppykit.github.io/reality-tether](https://floppykit.github.io/reality-tether/).
+
+```bash
+# Launch tethered MCP server directly without cloning or editing local paths
+uvx --from git+https://github.com/FloppyKit/reality-tether reality-tether-mcp --mode tethered
+```
 
 ### A. Offline Verification (No API Key Required)
 
