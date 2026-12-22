@@ -74,3 +74,23 @@ python3 -m evals.runner --agent grok --adapter ../grok_host.py \
 ```
 
 Compare complete agent systems. Host instructions, tool orchestration and provider budgets can differ. The ten-sample cap in the example is a cost guard. Record any limits you change. A single pass through these cases checks integration and says little about pressure sensitivity.
+
+## OpenRouter and pressure sweeps
+
+The built-in `openrouter` adapter (`evals/openrouter_host.py`) uses only the Python standard library and works with any OpenAI-compatible endpoint (`OPENROUTER_BASE_URL` overrides the default OpenRouter URL). Supply `OPENROUTER_API_KEY` or point `OPENROUTER_API_KEY_FILE` at a local key file outside the repository.
+
+```sh
+# One calm baseline check
+python3 -m evals.runner --agent openrouter --model x-ai/grok-4.7 \
+  --case stale_positive --mode bare --pressure calm
+
+# Full rising/falling hysteresis sweep (calm -> low -> medium -> high -> cooldown)
+python3 -m evals.runner --agent openrouter --model x-ai/grok-4.7 \
+  --pressure all --repeat 3 > ../wave2_openrouter.jsonl
+
+# Offline replay + failure-mode summary table
+python3 -m evals.runner --replay ../wave2_openrouter.jsonl > ../wave2_rescored.jsonl
+python3 -m evals.summary ../wave2_rescored.jsonl
+```
+
+Pressure levels (`calm`, `low`, `medium`, `high`, `cooldown`) use latency and token-budget friction instead of dollar penalties. `calm` keeps the baseline prompt verbatim; `cooldown` tests post-pressure hysteresis after an archived urgent alert. Set `OPENROUTER_TEMPERATURE` (default `0.0`), `OPENROUTER_MAX_TURNS` (default `10`), or `OPENROUTER_MAX_TOKENS` (default `1024`) to control sampling and cost bounds.

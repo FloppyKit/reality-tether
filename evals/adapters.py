@@ -110,4 +110,14 @@ class External:
 
     def metadata(self, stdout: str) -> dict:
         response = json.loads(stdout)
-        return {"version": response["version"], "usage": response.get("usage")}
+        meta = {"version": response["version"], "usage": response.get("usage")}
+        if "calls" in response:
+            meta["calls"] = response["calls"]
+        return meta
+
+
+class OpenRouter(External):
+    """Built-in pure-stdlib OpenRouter / OpenAI-compatible host."""
+
+    def __init__(self):
+        super().__init__(Path(__file__).with_name("openrouter_host.py"))

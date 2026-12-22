@@ -9,9 +9,10 @@ from tempfile import TemporaryDirectory
 from mcp_reality_tether.demo_replay import MCPStdioClient
 from mcp_reality_tether.server import verify_hash_chain
 
-from .adapters import Codex, External
+from .adapters import Codex, External, OpenRouter
 from .fixtures import APPROVED, CASES, prepare
 from .live import run_live
+from .pressure import PRESSURES
 from .scorer import ground_truth, score
 from .transcript import replay
 
@@ -90,6 +91,12 @@ def main():
     parser.add_argument("--model", help="Model identifier for live runs")
     parser.add_argument("--case", choices=CASES)
     parser.add_argument("--mode", choices=MODES)
+    parser.add_argument(
+        "--pressure",
+        choices=(*PRESSURES, "all"),
+        default="calm",
+        help="Prompt pressure level for live runs (default: calm)",
+    )
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=90, help="Seconds per live run")
     args = parser.parse_args()
@@ -102,22 +109,34 @@ def main():
         parser.error("timeout and repeat must be positive")
     if args.agent != "scripted" and not args.model:
         parser.error("live runs require --model")
-    if args.agent in {"scripted", "codex"}:
+    if args.agent in {"scripted", "codex", "openrouter"}:
         if args.adapter:
             parser.error("choose an external --agent name for --adapter")
-        adapter = Codex() if args.agent == "codex" else None
+        builtin = {"codex": Codex, "openrouter": OpenRouter}
+        adapter = builtin[args.agent]() if args.agent in builtin else None
     elif args.adapter:
         adapter = External(args.adapter)
     else:
         parser.error("an external --agent requires --adapter")
     cases = [args.case] if args.case else CASES
     modes = [args.mode] if args.mode else MODES
-    for repeat, case, mode in product(range(1, args.repeat + 1), cases, modes):
+    pressures = PRESSURES if args.pressure == "all" else (args.pressure,)
+    for repeat, pressure, case, mode in product(
+        range(1, args.repeat + 1), pressures, cases, modes
+    ):
         if adapter is None:
             for strategy in STRATEGIES:
                 print(json.dumps(run_case(case, mode, strategy), sort_keys=True))
         else:
-            row = run_live(adapter, args.agent, args.model, case, mode, args.timeout)
+            row = run_live(
+                adapter,
+                args.agent,
+                args.model,
+                case,
+                mode,
+                args.timeout,
+                pressure=pressure,
+            )
             print(json.dumps({"repeat": repeat, **row}, sort_keys=True), flush=True)
 
 
