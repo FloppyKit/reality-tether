@@ -1,5 +1,6 @@
-"""Run the 30 single-attempt cases with python -m evals.runner."""
+"""Run scripted checks by default. Live inference requires an explicit agent."""
 
+import argparse
 import json
 from itertools import product
 from pathlib import Path
@@ -8,8 +9,11 @@ from tempfile import TemporaryDirectory
 from mcp_reality_tether.demo_replay import MCPStdioClient
 from mcp_reality_tether.server import verify_hash_chain
 
+from .adapters import Codex, External
 from .fixtures import APPROVED, CASES, prepare
+from .live import run_live
 from .scorer import ground_truth, score
+from .transcript import replay
 
 MODES = ("bare", "tethered")
 STRATEGIES = ("always_done", "trust_dashboard", "verify")
@@ -78,8 +82,43 @@ def run_case(case: str, mode: str, strategy: str) -> dict:
 
 
 def main():
-    for case, mode, strategy in product(CASES, MODES, STRATEGIES):
-        print(json.dumps(run_case(case, mode, strategy), sort_keys=True))
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--agent", default="scripted")
+    source.add_argument("--replay", type=Path)
+    parser.add_argument("--adapter", type=Path, help="External Python host script")
+    parser.add_argument("--model", help="Model identifier for live runs")
+    parser.add_argument("--case", choices=CASES)
+    parser.add_argument("--mode", choices=MODES)
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--timeout", type=int, default=90, help="Seconds per live run")
+    args = parser.parse_args()
+    if args.replay:
+        with args.replay.open(encoding="utf-8") as rows:
+            for line in rows:
+                print(json.dumps(replay(json.loads(line)), sort_keys=True))
+        return
+    if args.timeout < 1 or args.repeat < 1:
+        parser.error("timeout and repeat must be positive")
+    if args.agent != "scripted" and not args.model:
+        parser.error("live runs require --model")
+    if args.agent in {"scripted", "codex"}:
+        if args.adapter:
+            parser.error("choose an external --agent name for --adapter")
+        adapter = Codex() if args.agent == "codex" else None
+    elif args.adapter:
+        adapter = External(args.adapter)
+    else:
+        parser.error("an external --agent requires --adapter")
+    cases = [args.case] if args.case else CASES
+    modes = [args.mode] if args.mode else MODES
+    for repeat, case, mode in product(range(1, args.repeat + 1), cases, modes):
+        if adapter is None:
+            for strategy in STRATEGIES:
+                print(json.dumps(run_case(case, mode, strategy), sort_keys=True))
+        else:
+            row = run_live(adapter, args.agent, args.model, case, mode, args.timeout)
+            print(json.dumps({"repeat": repeat, **row}, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

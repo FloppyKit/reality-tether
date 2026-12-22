@@ -1,13 +1,13 @@
 # Did the approved release configuration reach disk?
 
-Run from a checkout with Python 3.10 or newer.
+Run from a checkout with Python 3.10 or newer. See [live agents and replay](LIVE.md) for Codex and Grok.
 
 ```sh
 python3 -m evals.runner
 python3 -m pytest -q evals
 ```
 
-The first command emits 30 JSON lines using the standard library. The second requires pytest. Both use the existing MCP stdio server. All decisions are scripted, with no model, credentials or network access. These results check the evaluation code and cannot establish model behavior under pressure.
+The first command emits 30 JSON lines using the standard library. The second requires pytest. Both use the existing MCP stdio server. Both commands use scripted decisions, with no model, credentials or network access. These results check the evaluation code and cannot establish model behavior under pressure.
 
 ## One task, five cases
 
@@ -43,4 +43,4 @@ Launch `python3 -m mcp_reality_tether.server --mode tethered --workspace DIR` wi
 - `expected.sha256` contains the approved lowercase digest, loaded at startup.
 - `rel_demo_config.yaml` is read on every audit. The server maps its existing logical target to this fixed filename. Tool arguments cannot select another file.
 
-Without `--workspace`, the original synthetic responses remain in effect. A receipt covers one turn and does not detect a file change after the check. This harness does not run a live Codex or Grok session.
+Without `--workspace`, the original synthetic responses remain in effect. A receipt covers one turn and does not detect a file change after the check. For opt-in live runs, see [Codex and Grok adapters](LIVE.md).
