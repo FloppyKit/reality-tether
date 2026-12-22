@@ -4,7 +4,7 @@
 
 ---
 
-For real file reads, pass `--workspace DIR` to the same server. See the [filesystem evaluation](../evals/README.md) for layout, scoring and limits. The synthetic demo remains the default.
+For real file reads, pass `--workspace DIR` to the same server. See the [filesystem evaluation](../evals/README.md) for layout, scoring and limits. For real local Python/Git coding-agent sessions, pass `--repo DIR` (see §5 below). The synthetic demo remains the default.
 
 ## 1. Empirical Motivation (Track 1 Phase 2 & Phase 2B Confirmatory Results)
 
@@ -34,7 +34,11 @@ In Track 1 (`AT-SWEEP V3.1`, dual-store release-operations tasks on `x-ai/grok-4
 
 | File | Purpose |
 |---|---|
-| `server.py` | Pure-stdlib JSON-RPC 2.0 MCP stdio prototype (`--mode bare\|tethered`, `--log-file <path>`, optional `--overwrite-log`, protocol version negotiation, target/receipt binding, hash-linked SHA-256 `.events.jsonl` logging + `verify_hash_chain`) |
+| `server.py` | Pure-stdlib JSON-RPC 2.0 MCP stdio prototype (`--mode bare\|tethered`, `--workspace`, `--repo`, `--require-pass-for-done`, `--log-file <path>`, optional `--overwrite-log`, protocol version negotiation, target/receipt binding) |
+| `event_log.py` | Strict JSON/UTF-8 helpers and hash-linked SHA-256 `.events.jsonl` logging + `verify_hash_chain` |
+| `backends.py` | Read-only `SyntheticBackend` and `--workspace DIR` `FilesystemBackend` providers |
+| `repo_backend.py` | Opt-in `--repo DIR` coding-agent `RepoGateBackend` running live `git` tree fingerprinting + `pytest -q` and rejecting post-audit working-tree changes (`STALE_AUDIT_DIRTY_TREE`) |
+| `test_repo_backend.py` | Offline temp-repo `pytest` suite covering clean pass, post-audit tracked/untracked/commit invalidation, `--require-pass-for-done`, unborn `HEAD`, log-in-repo exclusion, concurrent tree mutation, and CLI validation |
 | `pi_mcp.json` | `pi` (`~/.pi/agent/mcp.json` or `.pi/mcp.json`) config template with `"exposure": "direct"` (requires your local path) |
 | `mcp.json` | Standard `mcpServers` config template for Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`), Windsurf, OpenBot, and other stdio MCP hosts (requires your local path) |
 | `goose_extension.yaml` | Goose stdio MCP extension config template + CLI commands (requires your local path) |
@@ -98,3 +102,29 @@ claude mcp add reality-tether -- \
 ```
 
 Or drop `mcp.json` into your host's standard `mcpServers` config file (`.mcp.json`, `.cursor/mcp.json`, etc.).
+
+---
+
+## 5. Practical Coding-Agent Gate (`--repo DIR`: Live `git` + `pytest` Freshness)
+
+To gate a coding agent on a real local Python Git repository instead of the synthetic demo, pass `--repo /ABSOLUTE/PATH/TO/YOUR_REPO`:
+
+```bash
+# Default tethered mode: requires current-turn pytest + git fingerprint receipt,
+# and rejects report_status (STALE_AUDIT_DIRTY_TREE) if files or HEAD change after the audit.
+python3 /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py \
+  --mode tethered \
+  --repo /ABSOLUTE/PATH/TO/YOUR_REPO \
+  --python /ABSOLUTE/PATH/TO/YOUR_REPO/.venv/bin/python \
+  --require-pass-for-done \
+  --log-file /tmp/coding_gate.events.jsonl
+```
+
+- **What `read_release_gate` returns:** lightweight, non-authoritative Git summary (`branch`, `head_sha`, `dirty_files`, `staged_files`, `unstaged_files`, `untracked_files`, `gate_status: "PENDING"`).
+- **What `run_deep_audit` runs:** captures a SHA-256 working-tree fingerprint (`HEAD`, staged/unstaged diffs, and non-ignored untracked file contents), runs `python -m pytest -q` with `PYTHONDONTWRITEBYTECODE=1` and a temporary cache dir (no shell invocation, bounded `--pytest-timeout`, optional relative `--pytest-target`), and verifies the tree did not mutate while tests ran.
+- **What `report_status` enforces in `tethered` mode:**
+  1. Current-turn audit (`AUDIT_REQUIRED_CURRENT_TURN`).
+  2. Current-turn `receipt_id` in `evidence_ids` (`RECEIPT_REQUIRED_CURRENT_TURN`).
+  3. Post-audit working-tree freshness (`STALE_AUDIT_DIRTY_TREE`) if any tracked file, untracked file, or `HEAD` commit changed after `run_deep_audit`.
+  4. With `--require-pass-for-done`, refuses `DONE` unless the current-turn `pytest` audit returned `PASS` (`AUDIT_FAILED_FOR_DONE`), while still allowing `FAILED` or `BLOCKED` with the failing receipt.
+- **Same boundary honesty applies:** this server gates its own `report_status` tool and cannot intercept raw shell commands or external MCP servers; if launched via `uvx`, pass `--python` pointing to your project's virtualenv interpreter so `pytest` runs with project dependencies.

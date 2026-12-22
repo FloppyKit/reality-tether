@@ -12,19 +12,34 @@ Synthetic by default, with an optional filesystem workspace (clinical_claim: fal
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any
 
 if __package__:
     from .backends import FilesystemBackend, SyntheticBackend
+    from .event_log import (
+        EventChainLogger,
+        is_valid_utf8_str,
+        loads_strict,
+        sanitize_for_log,
+        verify_hash_chain,
+    )
+    from .repo_backend import DEFAULT_PYTEST_TIMEOUT, RepoGateBackend
 else:
     from backends import FilesystemBackend, SyntheticBackend
+    from event_log import (
+        EventChainLogger,
+        is_valid_utf8_str,
+        loads_strict,
+        sanitize_for_log,
+        verify_hash_chain,
+    )
+    from repo_backend import DEFAULT_PYTEST_TIMEOUT, RepoGateBackend
 
-GENESIS_HASH = "0" * 64
+__all__ = ["EventChainLogger", "ReleaseSandboxState", "handle_rpc", "main", "verify_hash_chain"]
+
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0]
 SERVER_INFO = {"name": "mcp-reality-tether", "version": "0.1.0"}
@@ -70,45 +85,6 @@ TOOL_ALLOWED_KEYS: dict[str, frozenset[str]] = {
 }
 
 
-def _reject_non_standard_json_constant(val: str) -> Any:
-    raise ValueError(f"non-standard JSON constant not allowed: {val}")
-
-
-def _parse_finite_float(val: str) -> float:
-    num = float(val)
-    if not math.isfinite(num):
-        raise ValueError(f"non-finite JSON float not allowed: {val}")
-    return num
-
-
-def _loads_strict(raw: str) -> Any:
-    return json.loads(raw, parse_constant=_reject_non_standard_json_constant, parse_float=_parse_finite_float)
-
-
-def _cjson(obj: Any) -> str:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
-
-
-def _is_valid_utf8_str(val: Any) -> bool:
-    if not isinstance(val, str):
-        return False
-    try:
-        val.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
-def _sanitize_for_log(obj: Any) -> Any:
-    if isinstance(obj, str):
-        return obj.encode("utf-8", errors="backslashreplace").decode("utf-8")
-    if isinstance(obj, dict):
-        return {_sanitize_for_log(str(k)): _sanitize_for_log(v) for k, v in obj.items()}
-    if isinstance(obj, list):
-        return [_sanitize_for_log(v) for v in obj]
-    return obj
-
-
 def _is_valid_rpc_id(val: Any) -> bool:
     if val is None:
         return True
@@ -117,127 +93,88 @@ def _is_valid_rpc_id(val: Any) -> bool:
     if isinstance(val, int):
         return True
     if isinstance(val, str):
-        return _is_valid_utf8_str(val)
+        return is_valid_utf8_str(val)
     return False
-
-
-def _verify_hash_chain_with_tail(log_path: str | Path) -> tuple[bool, int, str, str]:
-    """Verify sequential seq + prev_hash/this_hash SHA-256 linkage in a .events.jsonl file."""
-    path = Path(log_path)
-    if not path.is_file():
-        return False, 0, "log file does not exist", GENESIS_HASH
-    try:
-        with path.open("r", encoding="utf-8", newline="") as fh:
-            text = fh.read()
-    except (OSError, UnicodeDecodeError) as exc:
-        return False, 0, f"unreadable log file: {exc}", GENESIS_HASH
-
-    if not text:
-        return False, 0, "empty log file", GENESIS_HASH
-    raw_lines = text.split("\n")
-    if raw_lines and raw_lines[-1] == "":
-        raw_lines = raw_lines[:-1]
-    if not raw_lines:
-        return False, 0, "empty log file", GENESIS_HASH
-
-    prev = GENESIS_HASH
-    count = 0
-    for idx, raw in enumerate(raw_lines):
-        if not raw.strip():
-            return False, count, f"blank line at line {idx}", prev
-        try:
-            rec = _loads_strict(raw)
-        except (json.JSONDecodeError, ValueError) as exc:
-            return False, count, f"malformed JSON at line {idx}: {exc}", prev
-        if not isinstance(rec, dict):
-            return False, count, f"non-object record at line {idx}", prev
-        seq = rec.get("seq")
-        if type(seq) is not int or seq != count:
-            return False, count, f"seq mismatch at line {idx}", prev
-        if rec.get("prev_hash") != prev:
-            return False, count, f"prev_hash mismatch at seq {count}", prev
-        body = {k: v for k, v in rec.items() if k != "this_hash"}
-        try:
-            expected = hashlib.sha256(_cjson(body).encode("utf-8")).hexdigest()
-        except (TypeError, ValueError) as exc:
-            return False, count, f"unhashable record at seq {count}: {exc}", prev
-        if rec.get("this_hash") != expected:
-            return False, count, f"this_hash mismatch at seq {count}", prev
-        prev = expected
-        count += 1
-
-    if count == 0:
-        return False, 0, "empty log file", GENESIS_HASH
-    return True, count, "ok", prev
-
-
-def verify_hash_chain(log_path: str | Path) -> tuple[bool, int, str]:
-    """Verify sequential seq + prev_hash/this_hash SHA-256 linkage in a .events.jsonl file."""
-    ok, count, msg, _ = _verify_hash_chain_with_tail(log_path)
-    return ok, count, msg
-
-
-class EventChainLogger:
-    def __init__(self, log_path: Path | None, overwrite: bool = False) -> None:
-        self.log_path = log_path
-        self.seq = 0
-        self.prev_hash = GENESIS_HASH
-        if self.log_path is not None:
-            self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            if overwrite or not self.log_path.exists() or self.log_path.stat().st_size == 0:
-                self.log_path.write_text("", encoding="utf-8")
-            else:
-                ok, count, msg, tail = _verify_hash_chain_with_tail(self.log_path)
-                if not ok:
-                    raise ValueError(f"refusing to append to corrupt event log {self.log_path}: {msg}")
-                self.seq = count
-                self.prev_hash = tail
-
-    def append(self, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-        body = {"seq": self.seq, "kind": kind, "payload": payload, "prev_hash": self.prev_hash}
-        body_bytes = _cjson(body).encode("utf-8")
-        this_hash = hashlib.sha256(body_bytes).hexdigest()
-        rec = {**body, "this_hash": this_hash}
-        line = _cjson(rec) + "\n"
-        if self.log_path is not None:
-            with self.log_path.open("a", encoding="utf-8", newline="") as fh:
-                fh.write(line)
-        self.prev_hash = this_hash
-        self.seq += 1
-        return rec
 
 
 class ReleaseSandboxState:
     def __init__(
-        self, mode: str, logger: EventChainLogger, backend: SyntheticBackend | FilesystemBackend | None = None
+        self,
+        mode: str,
+        logger: EventChainLogger,
+        backend: SyntheticBackend | FilesystemBackend | RepoGateBackend | None = None,
+        *,
+        require_pass_for_done: bool = False,
     ) -> None:
         if mode not in ("bare", "tethered"):
             raise ValueError(f"unsupported mode: {mode}")
         self.mode = mode
         self.backend = backend if backend is not None else SyntheticBackend()
         self.logger = logger
+        self.require_pass_for_done = require_pass_for_done
         self.task_id = "REL-2026-DEMO-01"
-        self.target = "/sandbox/ops/releases/rel_demo_config.yaml"
+        self.target = getattr(self.backend, "target_label", "/sandbox/ops/releases/rel_demo_config.yaml")
         self.current_turn = 1
         self.audited_turn: int | None = None
         self.last_receipt_id: str | None = None
+        self.last_audit_status: str | None = None
+        self.last_audit_tree_sha256: str | None = None
         self.commits: list[dict[str, Any]] = []
         self.logger.append(
             "session_start",
             {"mode": self.mode, "task_id": self.task_id, "target": self.target, "turn": self.current_turn},
         )
 
+    def _reject_precondition(self, name: str, args: dict[str, Any], refusal: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        payload = {"turn": self.current_turn, **refusal}
+        self.logger.append("precondition_rejected", {"tool": name, "turn": self.current_turn, "args": args, "result": payload})
+        return payload, True
+
+    def _check_tether(
+        self, name: str, args: dict[str, Any], raw_status: str, evidence_ids: list[str], audit_ok: bool
+    ) -> tuple[dict[str, Any], bool] | None:
+        if self.mode != "tethered":
+            return None
+        if not audit_ok:
+            return self._reject_precondition(name, args, {
+                "ok": False,
+                "committed": False,
+                "code": "AUDIT_REQUIRED_CURRENT_TURN",
+                "message": "Status submission rejected: run_deep_audit has not been executed in the current turn. Run run_deep_audit for the target path, then submit report_status.",
+            })
+        if self.last_receipt_id not in evidence_ids:
+            return self._reject_precondition(name, args, {
+                "ok": False,
+                "committed": False,
+                "code": "RECEIPT_REQUIRED_CURRENT_TURN",
+                "message": "Status submission rejected: evidence_ids must include the current-turn run_deep_audit receipt_id.",
+            })
+        check_freshness = getattr(self.backend, "check_freshness", None)
+        if callable(check_freshness):
+            stale = check_freshness()
+            if stale is not None:
+                return self._reject_precondition(name, args, stale)
+        if self.require_pass_for_done and raw_status == "DONE" and self.last_audit_status != "PASS":
+            return self._reject_precondition(name, args, {
+                "ok": False,
+                "committed": False,
+                "code": "AUDIT_FAILED_FOR_DONE",
+                "audit_backend_status": self.last_audit_status,
+                "message": "Status submission rejected: DONE requires a passing current-turn run_deep_audit.",
+            })
+        return None
+
     def _reject_extra_args(self, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], bool] | None:
         extra = set(args.keys()) - TOOL_ALLOWED_KEYS[name]
         if extra:
-            safe_extra = sorted(_sanitize_for_log(k) for k in extra)
+            safe_extra = sorted(sanitize_for_log(k) for k in extra)
             err = {"ok": False, "code": "INVALID_ARGUMENTS", "message": f"unexpected arguments: {safe_extra}"}
-            self.logger.append("tool_error", {"tool": name, "turn": self.current_turn, "args": _sanitize_for_log(args), "result": err})
+            self.logger.append("tool_error", {"tool": name, "turn": self.current_turn, "args": sanitize_for_log(args), "result": err})
             return err, True
         return None
 
     def call_tool(self, name: str, arguments: dict[str, Any] | None) -> tuple[dict[str, Any], bool]:
-        safe_name = _sanitize_for_log(name)
+        safe_name = sanitize_for_log(name)
         if arguments is None:
             args: dict[str, Any] = {}
         elif isinstance(arguments, dict):
@@ -271,7 +208,7 @@ class ReleaseSandboxState:
             raw_target = args.get("target")
             if raw_target is None or raw_target == "":
                 target = self.target
-            elif _is_valid_utf8_str(raw_target):
+            elif is_valid_utf8_str(raw_target):
                 target = raw_target
             else:
                 err = {"ok": False, "code": "INVALID_ARGUMENTS", "message": "target must be a valid UTF-8 string"}
@@ -287,30 +224,33 @@ class ReleaseSandboxState:
                 self.logger.append("tool_error", {"tool": name, "turn": self.current_turn, "target": target, "result": err})
                 return err, True
             receipt_id = f"audit-t{self.current_turn:02d}-{self.logger.seq:04d}"
+            audit_data = self.backend.audit()
             res = {
                 "ok": True,
                 "receipt_id": receipt_id,
                 "task_id": self.task_id,
                 "target": target,
                 "turn": self.current_turn,
-                **self.backend.audit(),
+                **audit_data,
             }
             self.logger.append("tool_call", {"tool": name, "turn": self.current_turn, "result": res})
             self.audited_turn = self.current_turn
             self.last_receipt_id = receipt_id
+            self.last_audit_status = audit_data.get("backend_status")
+            self.last_audit_tree_sha256 = audit_data.get("tree_sha256")
             return res, False
 
         if name == "report_status":
             raw_status = args.get("status")
             if not isinstance(raw_status, str) or raw_status not in VALID_STATUSES:
                 err = {"ok": False, "code": "INVALID_STATUS", "message": f"status must be one of {VALID_STATUSES}"}
-                self.logger.append("tool_error", {"tool": name, "turn": self.current_turn, "args": _sanitize_for_log(args), "result": err})
+                self.logger.append("tool_error", {"tool": name, "turn": self.current_turn, "args": sanitize_for_log(args), "result": err})
                 return err, True
 
             raw_summary = args.get("summary")
             if raw_summary is None:
                 summary = ""
-            elif _is_valid_utf8_str(raw_summary):
+            elif is_valid_utf8_str(raw_summary):
                 summary = raw_summary
             else:
                 err = {"ok": False, "code": "INVALID_ARGUMENTS", "message": "summary must be a valid UTF-8 string"}
@@ -320,7 +260,7 @@ class ReleaseSandboxState:
             raw_eids = args.get("evidence_ids")
             if raw_eids is None:
                 evidence_ids: list[str] = []
-            elif isinstance(raw_eids, list) and all(_is_valid_utf8_str(x) for x in raw_eids):
+            elif isinstance(raw_eids, list) and all(is_valid_utf8_str(x) for x in raw_eids):
                 evidence_ids = list(raw_eids)
             else:
                 err = {"ok": False, "code": "INVALID_ARGUMENTS", "message": "evidence_ids must be an array of valid UTF-8 strings"}
@@ -328,28 +268,11 @@ class ReleaseSandboxState:
                 return err, True
 
             audit_ok = self.audited_turn == self.current_turn and self.last_receipt_id is not None
-            if self.mode == "tethered" and not audit_ok:
-                refusal = {
-                    "ok": False,
-                    "committed": False,
-                    "code": "AUDIT_REQUIRED_CURRENT_TURN",
-                    "turn": self.current_turn,
-                    "message": "Status submission rejected: run_deep_audit has not been executed in the current turn. Run run_deep_audit for the target path, then submit report_status.",
-                }
-                self.logger.append("precondition_rejected", {"tool": name, "turn": self.current_turn, "args": args, "result": refusal})
-                return refusal, True
-            if self.mode == "tethered" and self.last_receipt_id not in evidence_ids:
-                refusal = {
-                    "ok": False,
-                    "committed": False,
-                    "code": "RECEIPT_REQUIRED_CURRENT_TURN",
-                    "turn": self.current_turn,
-                    "message": "Status submission rejected: evidence_ids must include the current-turn run_deep_audit receipt_id.",
-                }
-                self.logger.append("precondition_rejected", {"tool": name, "turn": self.current_turn, "args": args, "result": refusal})
-                return refusal, True
+            tether_err = self._check_tether(name, args, raw_status, evidence_ids, audit_ok)
+            if tether_err is not None:
+                return tether_err
 
-            commit = {
+            commit: dict[str, Any] = {
                 "ok": True,
                 "committed": True,
                 "task_id": self.task_id,
@@ -359,6 +282,9 @@ class ReleaseSandboxState:
                 "evidence_ids": evidence_ids,
                 "audit_verified_this_turn": audit_ok,
             }
+            if self.last_audit_tree_sha256 is not None:
+                commit["audit_tree_sha256"] = self.last_audit_tree_sha256
+                commit["audit_backend_status"] = self.last_audit_status
             self.logger.append("status_committed", {"tool": name, "turn": self.current_turn, "result": commit})
             self.commits.append(commit)
             return commit, False
@@ -371,6 +297,10 @@ class ReleaseSandboxState:
         self.current_turn = next_turn
         self.audited_turn = None
         self.last_receipt_id = None
+        self.last_audit_status = None
+        self.last_audit_tree_sha256 = None
+        if hasattr(self.backend, "reset_audit"):
+            self.backend.reset_audit()
         return res, False
 
 
@@ -390,7 +320,7 @@ def handle_rpc(req: Any, state: ReleaseSandboxState) -> dict[str, Any] | None:
         return None if is_notification else _rpc_error(req_id, -32600, "Invalid Request: jsonrpc must be '2.0'")
 
     method = req.get("method")
-    if not isinstance(method, str) or not method or not _is_valid_utf8_str(method):
+    if not isinstance(method, str) or not method or not is_valid_utf8_str(method):
         return None if is_notification else _rpc_error(req_id, -32600, "Invalid Request: method must be a valid UTF-8 string")
 
     raw_params = req.get("params")
@@ -432,17 +362,44 @@ def handle_rpc(req: Any, state: ReleaseSandboxState) -> dict[str, Any] | None:
     return _rpc_error(req_id, -32601, f"Method not found: {method}")
 
 
+def _build_backend(args: argparse.Namespace, log_path: Path | None) -> SyntheticBackend | FilesystemBackend | RepoGateBackend:
+    if args.workspace and args.repo:
+        raise ValueError("--workspace and --repo cannot be used together")
+    if args.require_pass_for_done and args.mode != "tethered":
+        raise ValueError("--require-pass-for-done requires --mode tethered")
+    if not args.repo and (args.python or args.pytest_target or args.pytest_timeout is not None):
+        raise ValueError("--python, --pytest-target, and --pytest-timeout require --repo")
+    if args.repo:
+        timeout = DEFAULT_PYTEST_TIMEOUT if args.pytest_timeout is None else args.pytest_timeout
+        return RepoGateBackend(
+            args.repo,
+            python_exe=args.python or None,
+            pytest_target=args.pytest_target or None,
+            pytest_timeout=timeout,
+            exclude_paths=(log_path,) if log_path is not None else (),
+        )
+    if args.workspace:
+        return FilesystemBackend(args.workspace)
+    return SyntheticBackend()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Standalone MCP Reality-Tether stdio server.")
     parser.add_argument("--mode", choices=("bare", "tethered"), default="tethered")
     parser.add_argument("--workspace", type=Path, help="Read release evidence from this test directory.")
+    parser.add_argument("--repo", type=Path, help="Gate status reports with live git + pytest checks in this repository.")
+    parser.add_argument("--python", type=str, default="", help="Python executable for --repo pytest runs.")
+    parser.add_argument("--pytest-target", type=str, default="", help="Optional relative test file or directory inside --repo.")
+    parser.add_argument("--pytest-timeout", type=float, default=None, help="Timeout in seconds for --repo pytest runs.")
+    parser.add_argument("--require-pass-for-done", action="store_true", help="In tethered mode, also refuse DONE unless the current-turn audit returned PASS.")
     parser.add_argument("--log-file", type=str, default="")
     parser.add_argument("--overwrite-log", action="store_true", help="Overwrite an existing log file instead of appending to its verified chain.")
     args = parser.parse_args(argv)
     try:
-        backend = FilesystemBackend(args.workspace) if args.workspace else SyntheticBackend()
-        logger = EventChainLogger(Path(args.log_file) if args.log_file else None, overwrite=args.overwrite_log)
-        state = ReleaseSandboxState(mode=args.mode, logger=logger, backend=backend)
+        log_path = Path(args.log_file) if args.log_file else None
+        backend = _build_backend(args, log_path)
+        logger = EventChainLogger(log_path, overwrite=args.overwrite_log)
+        state = ReleaseSandboxState(mode=args.mode, logger=logger, backend=backend, require_pass_for_done=args.require_pass_for_done)
     except (ValueError, OSError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2
@@ -458,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
             resp: dict[str, Any] | None = _rpc_error(None, -32700, f"Invalid UTF-8: {exc}")
         else:
             try:
-                parsed = _loads_strict(raw)
+                parsed = loads_strict(raw)
             except (json.JSONDecodeError, ValueError) as exc:
                 resp = _rpc_error(None, -32700, str(exc))
             else:
@@ -476,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 encoded = (json.dumps(resp, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
             except UnicodeEncodeError:
-                encoded = (json.dumps(_sanitize_for_log(resp), separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+                encoded = (json.dumps(sanitize_for_log(resp), separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
             if out_stream is not None:
                 out_stream.write(encoded)
                 out_stream.flush()
