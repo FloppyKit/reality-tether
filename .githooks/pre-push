@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+snapshot=$(mktemp -d)
+trap 'rm -r "$snapshot"' EXIT
+while read -r local_ref sha remote_ref remote_sha; do
+    [ "$local_ref" != "(delete)" ] || continue
+    [ ! -d "$snapshot/$sha" ] || continue
+    mkdir "$snapshot/$sha"
+    git archive --format=tar -o "$snapshot/tree.tar" "$sha"
+    tar -xf "$snapshot/tree.tar" -C "$snapshot/$sha"
+    (cd "$snapshot/$sha" && uv run --locked --script scripts/check.py </dev/null)
+done
