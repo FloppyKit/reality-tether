@@ -1,69 +1,55 @@
-"""Opt-in local Git + pytest evidence backend for coding-agent MCP sessions.
+"""Opt-in local Git + pytest verification backend for coding-agent MCP sessions.
 
-Read-only verification provider selected by the host at startup (--repo DIR).
-Executes git inspection and `python -m pytest -q` without shell invocation,
-hashes the working-tree state (HEAD, tracked diffs, and untracked files), and
-invalidates the current-turn receipt if the working tree changes before commit.
+Host-selected at startup (--repo DIR). Executes repository pytest code in a
+subprocess with the MCP server's OS privileges using a strict environment
+allowlist (run the MCP server inside the agent's sandbox for untrusted repos).
+Verifies JUnit XML test execution (>= 1 non-skipped test, 0 failures/errors)
+and invalidates the current-turn receipt if the working tree changes before
+report_status commits.
 """
 from __future__ import annotations
 
-import hashlib
 import math
 import os
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-DEFAULT_PYTEST_TIMEOUT = 60.0
-DEFAULT_GIT_TIMEOUT = 15.0
-MAX_SUMMARY_CHARS = 240
-IGNORED_DIR_NAMES = frozenset({".pytest_cache", "__pycache__"})
-
-
-def _is_ignored_path(rel_path: str, git_root: Path, excluded: frozenset[Path]) -> bool:
-    parts = Path(rel_path).parts
-    if any(part in IGNORED_DIR_NAMES for part in parts) or rel_path.endswith(".pyc"):
-        return True
-    if excluded:
-        candidate = (git_root / rel_path).resolve(strict=False)
-        if candidate in excluded:
-            return True
-    return False
-
-
-def _run_git(cwd: Path, args: list[str], *, text: bool = True) -> subprocess.CompletedProcess[Any]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=str(cwd),
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=text,
-        timeout=DEFAULT_GIT_TIMEOUT,
-        check=False,
+if __package__:
+    from .git_fingerprint import (
+        compute_tree_fingerprint,
+        git_status_summary,
+        run_git_safe,
+    )
+else:
+    from git_fingerprint import (
+        compute_tree_fingerprint,
+        git_status_summary,
+        run_git_safe,
     )
 
-
-def _hash_untracked_file(hasher: Any, git_root: Path, rel_path: str) -> None:
-    full_path = git_root / rel_path
-    hasher.update(b"U:")
-    hasher.update(rel_path.encode("utf-8", errors="surrogateescape"))
-    hasher.update(b"\0")
-    if os.path.islink(full_path):
-        target = os.readlink(full_path)
-        hasher.update(b"L:")
-        hasher.update(target.encode("utf-8", errors="surrogateescape"))
-        hasher.update(b"\0")
-        return
-    if not full_path.is_file():
-        hasher.update(b"M\0")
-        return
-    hasher.update(b"F:")
-    with full_path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            hasher.update(chunk)
-    hasher.update(b"\0")
+DEFAULT_PYTEST_TIMEOUT = 60.0
+MAX_SUMMARY_CHARS = 240
+ALLOWED_PYTEST_ENV_KEYS = frozenset({
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "LANG",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "VIRTUAL_ENV",
+    "TERM",
+    "SYSTEMROOT",
+    "COMSPEC",
+    "PATHEXT",
+    "WINDIR",
+})
 
 
 def _summarize_pytest_output(stdout: str, stderr: str) -> str:
@@ -73,7 +59,7 @@ def _summarize_pytest_output(stdout: str, stderr: str) -> str:
     return combined[-1][:MAX_SUMMARY_CHARS]
 
 
-def _validate_pytest_target(repo_root: Path, pytest_target: str | None) -> str | None:
+def _validate_pytest_target(repo_root: Path, pytest_target: str | None) -> Path | None:
     if pytest_target is None or pytest_target == "":
         return None
     if pytest_target.startswith("-"):
@@ -85,7 +71,41 @@ def _validate_pytest_target(repo_root: Path, pytest_target: str | None) -> str |
         raise ValueError("pytest_target must stay inside --repo") from exc
     if not candidate.exists():
         raise ValueError(f"pytest_target does not exist inside --repo: {pytest_target}")
-    return str(candidate.relative_to(repo_root))
+    return candidate
+
+
+def _build_pytest_env(pass_env: tuple[str, ...]) -> dict[str, str]:
+    env: dict[str, str] = {}
+    for key, val in os.environ.items():
+        if key in ALLOWED_PYTEST_ENV_KEYS or key.startswith("LC_") or key in pass_env:
+            env[key] = val
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def _parse_junit_xml(junit_path: Path) -> tuple[bool, dict[str, int], str]:
+    if not junit_path.is_file():
+        return False, {}, "pytest exited 0 without writing JUnit XML report"
+    try:
+        root = ET.parse(junit_path).getroot()
+    except (OSError, ET.ParseError) as exc:
+        return False, {}, f"unreadable JUnit XML report: {exc}"
+    suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
+    if not suites:
+        return False, {}, "JUnit XML report contained no testsuite entries"
+    tests = failures = errors = skipped = 0
+    for suite in suites:
+        tests += int(suite.attrib.get("tests", "0"))
+        failures += int(suite.attrib.get("failures", "0"))
+        errors += int(suite.attrib.get("errors", "0"))
+        skipped += int(suite.attrib.get("skipped", "0"))
+    executed = tests - skipped
+    counts = {"tests": tests, "executed": executed, "failures": failures, "errors": errors, "skipped": skipped}
+    if executed < 1:
+        return False, counts, "pytest executed 0 non-skipped tests"
+    if failures > 0 or errors > 0:
+        return False, counts, f"pytest reported {failures} failure(s) and {errors} error(s)"
+    return True, counts, "ok"
 
 
 class RepoGateBackend:
@@ -98,6 +118,7 @@ class RepoGateBackend:
         python_exe: str | None = None,
         pytest_target: str | None = None,
         pytest_timeout: float = DEFAULT_PYTEST_TIMEOUT,
+        pass_env: tuple[str, ...] = (),
         exclude_paths: tuple[Path, ...] = (),
     ) -> None:
         resolved = Path(repo).resolve()
@@ -105,106 +126,26 @@ class RepoGateBackend:
             raise ValueError(f"--repo is not an existing directory: {repo}")
         if not math.isfinite(pytest_timeout) or pytest_timeout <= 0:
             raise ValueError("--pytest-timeout must be a positive finite number")
-        top = _run_git(resolved, ["rev-parse", "--show-toplevel"])
+        top = run_git_safe(resolved, ["rev-parse", "--show-toplevel"])
         if top.returncode != 0 or not top.stdout.strip():
             raise ValueError(f"--repo is not inside a git worktree: {resolved}")
         self.repo_root = resolved
         self.git_root = Path(top.stdout.strip()).resolve()
         self.target_label = str(self.repo_root)
         self.python_exe = python_exe if python_exe else sys.executable
-        self.pytest_target = _validate_pytest_target(self.repo_root, pytest_target)
+        self._raw_pytest_target = pytest_target or None
+        _validate_pytest_target(self.repo_root, self._raw_pytest_target)
         self.pytest_timeout = float(pytest_timeout)
+        self.pass_env = tuple(pass_env)
         self.excluded = frozenset(p.resolve(strict=False) for p in exclude_paths)
         self._last_tree_sha256: str | None = None
 
     def reset_audit(self) -> None:
         self._last_tree_sha256 = None
 
-    def _git_status_summary(self) -> dict[str, Any]:
-        head_proc = _run_git(self.git_root, ["rev-parse", "--verify", "HEAD"])
-        head_sha = head_proc.stdout.strip() if head_proc.returncode == 0 else "UNBORN"
-        branch_proc = _run_git(self.git_root, ["symbolic-ref", "--short", "HEAD"])
-        branch = branch_proc.stdout.strip() if branch_proc.returncode == 0 else "DETACHED"
-        status_proc = _run_git(
-            self.git_root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"], text=False
-        )
-        if status_proc.returncode != 0:
-            raise RuntimeError("git status failed")
-        staged = unstaged = untracked = 0
-        filtered_entries: list[bytes] = []
-        tokens = status_proc.stdout.split(b"\0")
-        idx = 0
-        while idx < len(tokens):
-            entry = tokens[idx]
-            idx += 1
-            if not entry:
-                continue
-            code = entry[:2].decode("ascii", errors="replace")
-            path_bytes = entry[3:]
-            rel_path = path_bytes.decode("utf-8", errors="surrogateescape")
-            orig_bytes = b""
-            if code[0] in ("R", "C") and idx < len(tokens):
-                orig_bytes = tokens[idx]
-                idx += 1
-            if _is_ignored_path(rel_path, self.git_root, self.excluded):
-                continue
-            filtered_entries.append(entry + (b"\0" + orig_bytes if orig_bytes else b""))
-            if code == "??":
-                untracked += 1
-            else:
-                if code[0] != " ":
-                    staged += 1
-                if code[1] != " ":
-                    unstaged += 1
-        return {
-            "branch": branch,
-            "head_sha": head_sha,
-            "staged_files": staged,
-            "unstaged_files": unstaged,
-            "untracked_files": untracked,
-            "dirty_files": len(filtered_entries),
-            "status_entries": filtered_entries,
-        }
-
-    def _tree_fingerprint(self) -> dict[str, Any]:
-        info = self._git_status_summary()
-        hasher = hashlib.sha256()
-        hasher.update(b"HEAD:")
-        hasher.update(info["head_sha"].encode("ascii"))
-        hasher.update(b"\0STATUS:")
-        for entry in sorted(info["status_entries"]):
-            hasher.update(entry)
-            hasher.update(b"\0")
-        for diff_args in (["diff", "--binary"], ["diff", "--cached", "--binary"]):
-            diff_proc = _run_git(self.git_root, diff_args, text=False)
-            if diff_proc.returncode != 0:
-                raise RuntimeError(f"git {' '.join(diff_args)} failed")
-            hasher.update(b"DIFF:")
-            hasher.update(diff_proc.stdout)
-            hasher.update(b"\0")
-        others_proc = _run_git(
-            self.git_root, ["ls-files", "--others", "--exclude-standard", "-z"], text=False
-        )
-        if others_proc.returncode != 0:
-            raise RuntimeError("git ls-files failed")
-        untracked_paths = sorted(
-            raw.decode("utf-8", errors="surrogateescape")
-            for raw in others_proc.stdout.split(b"\0")
-            if raw
-        )
-        for rel_path in untracked_paths:
-            if not _is_ignored_path(rel_path, self.git_root, self.excluded):
-                _hash_untracked_file(hasher, self.git_root, rel_path)
-        return {
-            "branch": info["branch"],
-            "head_sha": info["head_sha"],
-            "dirty_files": info["dirty_files"],
-            "tree_sha256": hasher.hexdigest(),
-        }
-
     def read_gate(self) -> dict[str, Any]:
         try:
-            info = self._git_status_summary()
+            info = git_status_summary(self.git_root, self.excluded)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
             return {
                 "gate_status": "UNAVAILABLE",
@@ -221,25 +162,36 @@ class RepoGateBackend:
             "staged_files": info["staged_files"],
             "unstaged_files": info["unstaged_files"],
             "untracked_files": info["untracked_files"],
+            "local_exclude_rules": info["local_exclude_rules"],
+            "ignored_entries_count": len(info["ignored_entries"]),
+            "ignored_conftest_paths": info["ignored_conftest_paths"],
             "detail": "Git workspace summary only; run_deep_audit to execute pytest and capture tree fingerprint.",
         }
 
-    def _run_pytest(self) -> tuple[str, int | None, str]:
-        with tempfile.TemporaryDirectory(prefix="rt-pytest-cache-") as cache_dir:
-            cmd = [self.python_exe, "-m", "pytest", "-q", "-o", f"cache_dir={cache_dir}"]
-            if self.pytest_target is not None:
-                cmd.append(self.pytest_target)
-            env = {
-                k: v
-                for k, v in os.environ.items()
-                if not k.startswith("OPENROUTER_") and k != "OPENAI_API_KEY"
-            }
-            env["PYTHONDONTWRITEBYTECODE"] = "1"
+    def _run_pytest(self) -> tuple[str, int | None, str, dict[str, int]]:
+        try:
+            resolved_target = _validate_pytest_target(self.repo_root, self._raw_pytest_target)
+        except ValueError as exc:
+            return "UNAVAILABLE", None, str(exc), {}
+        with tempfile.TemporaryDirectory(prefix="rt-pytest-run-") as run_dir:
+            run_path = Path(run_dir)
+            junit_path = run_path / "junit.xml"
+            cmd = [
+                self.python_exe,
+                "-m",
+                "pytest",
+                "-q",
+                "-o",
+                f"cache_dir={run_path / 'cache'}",
+                f"--junitxml={junit_path}",
+            ]
+            if resolved_target is not None:
+                cmd.extend(["--", str(resolved_target)])
             try:
                 proc = subprocess.run(
                     cmd,
                     cwd=str(self.repo_root),
-                    env=env,
+                    env=_build_pytest_env(self.pass_env),
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
                     text=True,
@@ -248,22 +200,25 @@ class RepoGateBackend:
                     check=False,
                 )
             except FileNotFoundError:
-                return "UNAVAILABLE", None, f"python executable not found: {self.python_exe}"
+                return "UNAVAILABLE", None, f"python executable not found: {self.python_exe}", {}
             except subprocess.TimeoutExpired:
-                return "UNAVAILABLE", None, f"pytest timed out after {self.pytest_timeout:g}s"
+                return "UNAVAILABLE", None, f"pytest timed out after {self.pytest_timeout:g}s", {}
             except OSError as exc:
-                return "UNAVAILABLE", None, f"failed to launch pytest: {exc}"
-        summary = _summarize_pytest_output(proc.stdout, proc.stderr)
-        if proc.returncode == 0:
-            return "PASS", 0, summary
-        if "No module named pytest" in proc.stderr:
-            return "UNAVAILABLE", proc.returncode, summary
-        return "FAIL", proc.returncode, summary
+                return "UNAVAILABLE", None, f"failed to launch pytest: {exc}", {}
+            summary = _summarize_pytest_output(proc.stdout, proc.stderr)
+            if proc.returncode != 0:
+                if "No module named pytest" in proc.stderr:
+                    return "UNAVAILABLE", proc.returncode, summary, {}
+                return "FAIL", proc.returncode, summary, {}
+            ok_xml, counts, xml_msg = _parse_junit_xml(junit_path)
+            if not ok_xml:
+                return "FAIL", proc.returncode, f"{xml_msg} ({summary})", counts
+            return "PASS", 0, summary, counts
 
     def audit(self) -> dict[str, Any]:
         self._last_tree_sha256 = None
         try:
-            pre_fp = self._tree_fingerprint()
+            pre_fp = compute_tree_fingerprint(self.git_root, self.excluded)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
             return {
                 "backend_status": "UNAVAILABLE",
@@ -272,9 +227,9 @@ class RepoGateBackend:
                 "pytest_summary": f"git fingerprint failed before pytest: {exc}",
                 "tree_changed_during_audit": False,
             }
-        status, exit_code, summary = self._run_pytest()
+        status, exit_code, summary, counts = self._run_pytest()
         try:
-            post_fp = self._tree_fingerprint()
+            post_fp = compute_tree_fingerprint(self.git_root, self.excluded)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
             return {
                 "backend_status": "UNAVAILABLE",
@@ -284,30 +239,36 @@ class RepoGateBackend:
                 "tree_changed_during_audit": False,
             }
         changed = pre_fp["tree_sha256"] != post_fp["tree_sha256"]
+        base_meta = {
+            "branch": post_fp["branch"],
+            "head_sha": post_fp["head_sha"][:12],
+            "dirty_files": post_fp["dirty_files"],
+            "local_exclude_rules": post_fp["local_exclude_rules"],
+            "ignored_entries_count": post_fp["ignored_entries_count"],
+            "ignored_conftest_paths": post_fp["ignored_conftest_paths"],
+            "tree_sha256": post_fp["tree_sha256"],
+        }
         if changed:
             return {
                 "backend_status": "UNAVAILABLE",
                 "pytest_passed": False,
                 "pytest_exit_code": exit_code,
                 "pytest_summary": "Working tree changed while pytest was running; re-run run_deep_audit.",
-                "branch": post_fp["branch"],
-                "head_sha": post_fp["head_sha"][:12],
-                "dirty_files": post_fp["dirty_files"],
-                "tree_sha256": post_fp["tree_sha256"],
                 "tree_changed_during_audit": True,
+                **base_meta,
             }
         self._last_tree_sha256 = post_fp["tree_sha256"]
-        return {
+        res: dict[str, Any] = {
             "backend_status": status,
             "pytest_passed": status == "PASS",
             "pytest_exit_code": exit_code,
             "pytest_summary": summary,
-            "branch": post_fp["branch"],
-            "head_sha": post_fp["head_sha"][:12],
-            "dirty_files": post_fp["dirty_files"],
-            "tree_sha256": post_fp["tree_sha256"],
             "tree_changed_during_audit": False,
+            **base_meta,
         }
+        if counts:
+            res["pytest_counts"] = counts
+        return res
 
     def check_freshness(self) -> dict[str, Any] | None:
         if self._last_tree_sha256 is None:
@@ -318,7 +279,7 @@ class RepoGateBackend:
                 "message": "Status submission rejected: working tree changed during the last audit. Re-run run_deep_audit.",
             }
         try:
-            now_fp = self._tree_fingerprint()
+            now_fp = compute_tree_fingerprint(self.git_root, self.excluded)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
             return {
                 "ok": False,

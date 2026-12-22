@@ -367,8 +367,8 @@ def _build_backend(args: argparse.Namespace, log_path: Path | None) -> Synthetic
         raise ValueError("--workspace and --repo cannot be used together")
     if args.require_pass_for_done and args.mode != "tethered":
         raise ValueError("--require-pass-for-done requires --mode tethered")
-    if not args.repo and (args.python or args.pytest_target or args.pytest_timeout is not None):
-        raise ValueError("--python, --pytest-target, and --pytest-timeout require --repo")
+    if not args.repo and (args.python or args.pytest_target or args.pytest_timeout is not None or args.pass_env):
+        raise ValueError("--python, --pytest-target, --pytest-timeout, and --pass-env require --repo")
     if args.repo:
         timeout = DEFAULT_PYTEST_TIMEOUT if args.pytest_timeout is None else args.pytest_timeout
         return RepoGateBackend(
@@ -376,6 +376,7 @@ def _build_backend(args: argparse.Namespace, log_path: Path | None) -> Synthetic
             python_exe=args.python or None,
             pytest_target=args.pytest_target or None,
             pytest_timeout=timeout,
+            pass_env=tuple(args.pass_env or ()),
             exclude_paths=(log_path,) if log_path is not None else (),
         )
     if args.workspace:
@@ -391,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--python", type=str, default="", help="Python executable for --repo pytest runs.")
     parser.add_argument("--pytest-target", type=str, default="", help="Optional relative test file or directory inside --repo.")
     parser.add_argument("--pytest-timeout", type=float, default=None, help="Timeout in seconds for --repo pytest runs.")
+    parser.add_argument("--pass-env", action="append", default=[], help="Allowlist an additional environment variable for --repo pytest runs (repeatable).")
     parser.add_argument("--require-pass-for-done", action="store_true", help="In tethered mode, also refuse DONE unless the current-turn audit returned PASS.")
     parser.add_argument("--log-file", type=str, default="")
     parser.add_argument("--overwrite-log", action="store_true", help="Overwrite an existing log file instead of appending to its verified chain.")

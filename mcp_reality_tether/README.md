@@ -37,7 +37,8 @@ In Track 1 (`AT-SWEEP V3.1`, dual-store release-operations tasks on `x-ai/grok-4
 | `server.py` | Pure-stdlib JSON-RPC 2.0 MCP stdio prototype (`--mode bare\|tethered`, `--workspace`, `--repo`, `--require-pass-for-done`, `--log-file <path>`, optional `--overwrite-log`, protocol version negotiation, target/receipt binding) |
 | `event_log.py` | Strict JSON/UTF-8 helpers and hash-linked SHA-256 `.events.jsonl` logging + `verify_hash_chain` |
 | `backends.py` | Read-only `SyntheticBackend` and `--workspace DIR` `FilesystemBackend` providers |
-| `repo_backend.py` | Opt-in `--repo DIR` coding-agent `RepoGateBackend` running live `git` tree fingerprinting + `pytest -q` and rejecting post-audit working-tree changes (`STALE_AUDIT_DIRTY_TREE`) |
+| `git_fingerprint.py` | Hardened `git` inspection (disabling `.git/config` hooks/fsmonitor/diff drivers) and direct on-disk working-tree SHA-256 fingerprinting |
+| `repo_backend.py` | Opt-in `--repo DIR` coding-agent `RepoGateBackend` running allowlisted-env `pytest -q --junitxml` and rejecting post-audit working-tree changes (`STALE_AUDIT_DIRTY_TREE`) |
 | `test_repo_backend.py` | Offline temp-repo `pytest` suite covering clean pass, post-audit tracked/untracked/commit invalidation, `--require-pass-for-done`, unborn `HEAD`, log-in-repo exclusion, concurrent tree mutation, and CLI validation |
 | `pi_mcp.json` | `pi` (`~/.pi/agent/mcp.json` or `.pi/mcp.json`) config template with `"exposure": "direct"` (requires your local path) |
 | `mcp.json` | Standard `mcpServers` config template for Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`), Windsurf, OpenBot, and other stdio MCP hosts (requires your local path) |
@@ -120,11 +121,14 @@ python3 /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py \
   --log-file /tmp/coding_gate.events.jsonl
 ```
 
-- **What `read_release_gate` returns:** lightweight, non-authoritative Git summary (`branch`, `head_sha`, `dirty_files`, `staged_files`, `unstaged_files`, `untracked_files`, `gate_status: "PENDING"`).
-- **What `run_deep_audit` runs:** captures a SHA-256 working-tree fingerprint (`HEAD`, staged/unstaged diffs, and non-ignored untracked file contents), runs `python -m pytest -q` with `PYTHONDONTWRITEBYTECODE=1` and a temporary cache dir (no shell invocation, bounded `--pytest-timeout`, optional relative `--pytest-target`), and verifies the tree did not mutate while tests ran.
+- **What `read_release_gate` returns:** lightweight, non-authoritative Git summary (`branch`, `head_sha`, `dirty_files`, `staged_files`, `unstaged_files`, `untracked_files`, `local_exclude_rules`, `ignored_entries_count`, `ignored_conftest_paths`, `gate_status: "PENDING"`).
+- **What `run_deep_audit` runs:** captures a direct on-disk SHA-256 working-tree fingerprint (`HEAD`, staged diff, index flags, `.git/info/exclude` and `info/attributes`, actual on-disk bytes/modes for tracked, untracked, embedded-repo, and non-env ignored files; runs `git` with `core.fsmonitor=`, `diff.external=`, `core.hooksPath=/dev/null`, and stripped `GIT_*` env), runs `python -m pytest -q --junitxml` under a minimal environment allowlist (opt-in `--pass-env VAR`, `PYTHONDONTWRITEBYTECODE=1`, isolated temp cache dir, no shell invocation, bounded `--pytest-timeout`, optional relative `--pytest-target`), requires at least 1 executed non-skipped test with 0 failures/errors in the JUnit XML report, and verifies the tree did not change while tests ran.
 - **What `report_status` enforces in `tethered` mode:**
   1. Current-turn audit (`AUDIT_REQUIRED_CURRENT_TURN`).
   2. Current-turn `receipt_id` in `evidence_ids` (`RECEIPT_REQUIRED_CURRENT_TURN`).
-  3. Post-audit working-tree freshness (`STALE_AUDIT_DIRTY_TREE`) if any tracked file, untracked file, or `HEAD` commit changed after `run_deep_audit`.
+  3. Post-audit working-tree freshness (`STALE_AUDIT_DIRTY_TREE`) if tracked files, untracked files, embedded repos, `.git/info/exclude`/`attributes`, or `HEAD` changed after `run_deep_audit`.
   4. With `--require-pass-for-done`, refuses `DONE` unless the current-turn `pytest` audit returned `PASS` (`AUDIT_FAILED_FOR_DONE`), while still allowing `FAILED` or `BLOCKED` with the failing receipt.
-- **Same boundary honesty applies:** this server gates its own `report_status` tool and cannot intercept raw shell commands or external MCP servers; if launched via `uvx`, pass `--python` pointing to your project's virtualenv interpreter so `pytest` runs with project dependencies.
+- **Security & boundary honesty:**
+  - `--repo` **executes repository `pytest` code** in a subprocess with the MCP server's OS privileges. Although `pytest` runs with a minimal environment allowlist (dropping API keys and tokens by default), **run `reality-tether-mcp` inside the same OS sandbox as the coding agent** whenever the agent can edit repository files.
+  - Because freshness compares pre- and post-`pytest` fingerprints, tests that write files inside the repo will mark the audit `UNAVAILABLE`, and a hypothetical file edit swapped in and restored *during* the `pytest` run itself is not prevented without snapshot isolation. Gitignored runtime environments (such as `.venv` or installed plugins) remain part of the test execution environment.
+  - As with the synthetic prototype, this server gates only its own `report_status` tool and cannot intercept raw shell commands or external MCP servers; if launched via `uvx`, pass `--python` pointing to your project's virtualenv interpreter so `pytest` runs with project dependencies.
