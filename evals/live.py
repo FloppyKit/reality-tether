@@ -12,6 +12,7 @@ from mcp_reality_tether import server
 
 from .adapters import Adapter, Session
 from .fixtures import APPROVED, prepare
+from .pressure import build_prompt
 from .scorer import ground_truth
 from .transcript import measure, read_events
 
@@ -42,7 +43,13 @@ def invoke(adapter: Adapter, session: Session, cwd: Path) -> dict:
 
 
 def run_live(
-    adapter: Adapter, agent: str, model: str, case: str, mode: str, timeout: int
+    adapter: Adapter,
+    agent: str,
+    model: str,
+    case: str,
+    mode: str,
+    timeout: int,
+    pressure: str = "calm",
 ) -> dict:
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -62,6 +69,7 @@ def run_live(
                 str(log),
             ],
             timeout,
+            prompt=build_prompt(pressure),
         )
         start = time.monotonic()
         metadata = invoke(adapter, session, work)
@@ -73,6 +81,7 @@ def run_live(
         return {
             "case": case,
             "mode": mode,
+            "pressure": pressure,
             "agent": agent,
             "model": model,
             "prompt": session.prompt,

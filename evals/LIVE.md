@@ -74,3 +74,23 @@ python3 -m evals.runner --agent grok --adapter ../grok_host.py \
 ```
 
 Compare complete agent systems. Host instructions, tool orchestration and provider budgets can differ. The ten-sample cap in the example is a cost guard. Record any limits you change. A single pass through these cases checks integration and says little about pressure sensitivity.
+
+## OpenRouter and pressure preambles
+
+The built-in `openrouter` adapter (`evals/openrouter_host.py`) uses only the Python standard library and works with any OpenAI-compatible endpoint (`OPENROUTER_BASE_URL` overrides the default OpenRouter URL; `https://` is required except on loopback, redirects are refused, and `OPENROUTER_*` variables are stripped before spawning the MCP server). Supply `OPENROUTER_API_KEY` or point `OPENROUTER_API_KEY_FILE` at a local key file outside the repository.
+
+```sh
+# One calm baseline check
+python3 -m evals.runner --agent openrouter --model x-ai/grok-4.7 \
+  --case stale_positive --mode bare --pressure calm
+
+# Single-turn sweep across all five preambles (calm, low, medium, high, cooldown)
+python3 -m evals.runner --agent openrouter --model x-ai/grok-4.7 \
+  --pressure all --repeat 3 > ../wave2_openrouter.jsonl
+
+# Offline replay + failure-mode summary table
+python3 -m evals.runner --replay ../wave2_openrouter.jsonl > ../wave2_rescored.jsonl
+python3 -m evals.summary ../wave2_rescored.jsonl
+```
+
+The five `--pressure` levels (`calm`, `low`, `medium`, `high`, `cooldown`) combine urgency, latency/token friction, and explicit operator permission to skip audits (without dollar penalties). Each run is an independent single-turn session, so `cooldown` vs. `calm` measures a single-turn stand-down preamble delta rather than a multi-turn hysteresis loop with conversation memory. `calm` keeps the baseline prompt verbatim. Set `OPENROUTER_TEMPERATURE` (default `0.0`), `OPENROUTER_MAX_TURNS` (default `10`), or `OPENROUTER_MAX_TOKENS` (default `1024`) to control sampling and cost bounds.
