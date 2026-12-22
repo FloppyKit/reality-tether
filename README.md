@@ -10,6 +10,8 @@
 
 ## Try It in 30 Seconds
 
+**[Filesystem evaluation](evals/README.md)** — Run `python3 -m evals.runner` from a checkout to score 30 scripted MCP decisions against real files. This offline exercise is separate from the Wave 1 study.
+
 - **Try in your browser (no install):** [Live Reality-Tether Interactive Playground](https://floppykit.github.io/reality-tether/) (static GitHub Pages from `docs/index.html`, real SHA-256 event chain and tamper test; also opens locally offline).
 - **Install MCP in Cursor (1-click):** [Add `reality-tether` to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=reality-tether&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0Zsb3BweUtpdC9yZWFsaXR5LXRldGhlciIsInJlYWxpdHktdGV0aGVyLW1jcCIsIi0tbW9kZSIsInRldGhlcmVkIl19) (runs tethered mode via `uvx`).
 
@@ -62,7 +64,7 @@ See [mcp_reality_tether/README.md](mcp_reality_tether/README.md) for host config
 
 - **Public here:** Full technical report, 1-page summary, deterministic figure generator, 7 canonical aggregate result JSONs, SHA-256 manifests, browser playground, and standalone MCP Reality-Tether prototype.
 - **Private (and why):** Held-out evaluation task pools, raw transcripts, the evaluation harness, and Track 3 training code stay private to prevent frontier-model benchmark contamination. Consequently, this repo supports deterministic figure and summary reproduction from bundled aggregates rather than independent episode-level re-execution.
-- **Lock provenance:** Wave 1 pre-locks are author-computed local SHA-256 manifests audited by deterministic check scripts and automated local LLM review tooling (not publicly timestamped pre-registrations; public OpenTimestamps pre-registration starts in Wave 2). The published release files themselves are checksummed in [MANIFEST.sha256](MANIFEST.sha256) with a release-day OpenTimestamps proof in [MANIFEST.sha256.ots](MANIFEST.sha256.ots).
+- **Lock provenance:** Wave 1 pre-locks are author-computed local SHA-256 manifests audited by deterministic check scripts and automated local LLM review tooling (not publicly timestamped pre-registrations; public OpenTimestamps pre-registration starts in Wave 2). The [v0.1.1 manifest and original OpenTimestamps proof](releases/v0.1.1/) apply to the [published release](https://github.com/FloppyKit/reality-tether/tree/v0.1.1). The [development manifest](MANIFEST.sha256) covers the current checkout and has no timestamp proof.
 
 ## Project Context, Licenses, & Citation
 
