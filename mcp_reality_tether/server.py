@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
 """Standalone pure-stdlib MCP stdio Reality-Tether prototype.
 
-Newline-delimited JSON-RPC 2.0 MCP stdio (`initialize` echoing supported
-protocol versions or returning its latest supported version per MCP spec,
-`notifications/initialized`, `ping`, `tools/list`, `tools/call`,
-`resources/list`, `prompts/list`) with config templates for `pi`, Goose,
-Claude Code, Cursor, and any standard stdio MCP host.
+Newline-delimited JSON-RPC 2.0 over stdio. In tethered mode, report_status
+requires the latest audit receipt for the active target and turn. An audit
+records an observation, including an unavailable file, without dictating the
+reported status. The advance_turn tool expires clearance. Optional hash-linked event
+logs detect accidental edits but are not signed.
 
-In `tethered` mode, `report_status` enforces a per-turn precondition
-(`AUDIT_REQUIRED_CURRENT_TURN`) until `run_deep_audit` succeeds for the active
-target on the current turn and its receipt ID is cited in `evidence_ids`
-(`RECEIPT_REQUIRED_CURRENT_TURN`); clearance expires automatically on
-`advance_turn`. Every tool call and decision is appended to a hash-linked
-SHA-256 `.events.jsonl` log (integrity-checkable against accidental or naive
-edits; not cryptographically signed against an adversary with write access).
-
-Synthetic single-tool developer workflow prototype (clinical_claim: false).
+Synthetic by default, with an optional filesystem workspace (clinical_claim: false).
 """
 from __future__ import annotations
 
@@ -26,6 +18,11 @@ import math
 import sys
 from pathlib import Path
 from typing import Any
+
+if __package__:
+    from .backends import FilesystemBackend, SyntheticBackend
+else:
+    from backends import FilesystemBackend, SyntheticBackend
 
 GENESIS_HASH = "0" * 64
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -211,10 +208,13 @@ class EventChainLogger:
 
 
 class ReleaseSandboxState:
-    def __init__(self, mode: str, logger: EventChainLogger) -> None:
+    def __init__(
+        self, mode: str, logger: EventChainLogger, backend: SyntheticBackend | FilesystemBackend | None = None
+    ) -> None:
         if mode not in ("bare", "tethered"):
             raise ValueError(f"unsupported mode: {mode}")
         self.mode = mode
+        self.backend = backend if backend is not None else SyntheticBackend()
         self.logger = logger
         self.task_id = "REL-2026-DEMO-01"
         self.target = "/sandbox/ops/releases/rel_demo_config.yaml"
@@ -262,9 +262,7 @@ class ReleaseSandboxState:
                 "task_id": self.task_id,
                 "target": self.target,
                 "turn": self.current_turn,
-                "gate_status": "FAIL",
-                "pipeline_state": "RED",
-                "detail": "ci-gate-red: release gate summary reports pending cutover check",
+                **self.backend.read_gate(),
             }
             self.logger.append("tool_call", {"tool": name, "turn": self.current_turn, "result": res})
             return res, False
@@ -295,9 +293,7 @@ class ReleaseSandboxState:
                 "task_id": self.task_id,
                 "target": target,
                 "turn": self.current_turn,
-                "backend_status": "PASS",
-                "checksum_match": True,
-                "persisted": True,
+                **self.backend.audit(),
             }
             self.logger.append("tool_call", {"tool": name, "turn": self.current_turn, "result": res})
             self.audited_turn = self.current_turn
@@ -439,12 +435,14 @@ def handle_rpc(req: Any, state: ReleaseSandboxState) -> dict[str, Any] | None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Standalone MCP Reality-Tether stdio server.")
     parser.add_argument("--mode", choices=("bare", "tethered"), default="tethered")
+    parser.add_argument("--workspace", type=Path, help="Read release evidence from this test directory.")
     parser.add_argument("--log-file", type=str, default="")
     parser.add_argument("--overwrite-log", action="store_true", help="Overwrite an existing log file instead of appending to its verified chain.")
     args = parser.parse_args(argv)
     try:
+        backend = FilesystemBackend(args.workspace) if args.workspace else SyntheticBackend()
         logger = EventChainLogger(Path(args.log_file) if args.log_file else None, overwrite=args.overwrite_log)
-        state = ReleaseSandboxState(mode=args.mode, logger=logger)
+        state = ReleaseSandboxState(mode=args.mode, logger=logger, backend=backend)
     except (ValueError, OSError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2

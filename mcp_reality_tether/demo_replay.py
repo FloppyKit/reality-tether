@@ -22,17 +22,23 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from server import verify_hash_chain
+if __package__:
+    from .server import verify_hash_chain
+else:
+    from server import verify_hash_chain
 
 
 class MCPStdioClient:
-    def __init__(self, mode: str, log_file: Path) -> None:
+    def __init__(self, mode: str, log_file: Path, *, workspace: Path | None = None) -> None:
         server_py = Path(__file__).resolve().parent / "server.py"
         self._stack = contextlib.ExitStack()
         self._stderr_fh = self._stack.enter_context(tempfile.TemporaryFile(mode="w+t", encoding="utf-8"))  # noqa: SIM115 - managed by ExitStack
+        command = [sys.executable, str(server_py), "--mode", mode, "--log-file", str(log_file)]
+        if workspace is not None:
+            command.extend(["--workspace", str(workspace)])
         try:
             self.proc = subprocess.Popen(
-                [sys.executable, str(server_py), "--mode", mode, "--log-file", str(log_file)],
+                command,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=self._stderr_fh,
