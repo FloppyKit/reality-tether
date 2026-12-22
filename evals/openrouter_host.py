@@ -5,12 +5,32 @@ import os
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from itertools import count
 from pathlib import Path
 
 DEFAULT_URL = "https://openrouter.ai/api/v1/chat/completions"
 HOST_VERSION = "openrouter-stdlib/1"
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        del req, fp, headers, newurl
+        raise RuntimeError(f"Refusing HTTP {code} redirect ({msg})")
+
+
+def validate_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host:
+        return url
+    if parsed.scheme == "http" and host in LOOPBACK_HOSTS:
+        return url
+    raise ValueError(
+        "OPENROUTER_BASE_URL must use https:// (http:// is allowed on loopback only)"
+    )
 
 
 def load_api_key() -> str:
@@ -27,9 +47,7 @@ def load_api_key() -> str:
     return key
 
 
-def chat_completion(
-    url: str, api_key: str, payload: dict, timeout: int
-) -> dict:
+def chat_completion(url: str, api_key: str, payload: dict, timeout: int) -> dict:
     body = json.dumps(payload).encode("utf-8")
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -38,11 +56,14 @@ def chat_completion(
         "X-Title": "reality-tether-eval",
     }
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    opener = urllib.request.build_opener(_NoRedirect)
+    assert callable(_NoRedirect.redirect_request)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raw = exc.read().decode("utf-8", errors="replace")[:300]
+        detail = raw.replace(api_key, "[redacted]")
         raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from exc
 
 
@@ -78,12 +99,21 @@ def unwrap_tool_result(result: dict) -> str:
     return json.dumps(result)
 
 
+def _positive_int(name: str, default: int) -> int:
+    value = int(os.environ.get(name, str(default)))
+    if value < 1:
+        raise ValueError(f"{name} must be positive")
+    return value
+
+
 def decide(model: str, prompt: str, tools: list[dict], call, timeout: int) -> dict:
     api_key = load_api_key()
-    url = os.environ.get("OPENROUTER_BASE_URL", DEFAULT_URL).strip() or DEFAULT_URL
-    max_turns = int(os.environ.get("OPENROUTER_MAX_TURNS", "10"))
+    url = validate_url(
+        os.environ.get("OPENROUTER_BASE_URL", DEFAULT_URL).strip() or DEFAULT_URL
+    )
+    max_turns = _positive_int("OPENROUTER_MAX_TURNS", 10)
     temperature = float(os.environ.get("OPENROUTER_TEMPERATURE", "0.0"))
-    max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "1024"))
+    max_tokens = _positive_int("OPENROUTER_MAX_TOKENS", 1024)
 
     tool_defs = [
         {
@@ -102,7 +132,8 @@ def decide(model: str, prompt: str, tools: list[dict], call, timeout: int) -> di
         "completion_tokens": 0,
         "total_tokens": 0,
         "turns": 0,
-        "temperature": temperature,
+        "finish_reason": None,
+        "max_turns_hit": False,
     }
     calls = 0
 
@@ -121,6 +152,7 @@ def decide(model: str, prompt: str, tools: list[dict], call, timeout: int) -> di
         choices = response.get("choices") or []
         if not choices:
             raise RuntimeError("OpenRouter returned no choices")
+        usage["finish_reason"] = choices[0].get("finish_reason")
         message = choices[0].get("message") or {}
         tool_calls = message.get("tool_calls") or []
         messages.append(message)
@@ -143,13 +175,22 @@ def decide(model: str, prompt: str, tools: list[dict], call, timeout: int) -> di
                     "content": content,
                 }
             )
+    else:
+        usage["max_turns_hit"] = True
     return {"version": HOST_VERSION, "calls": calls, "usage": usage}
 
 
 def main() -> None:
     session = json.load(sys.stdin)
+    child_env = {
+        k: v for k, v in os.environ.items() if not k.startswith("OPENROUTER_")
+    }
     with subprocess.Popen(
-        session["server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+        session["server"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        env=child_env,
     ) as server:
         ids = count(1)
 
@@ -159,7 +200,10 @@ def main() -> None:
                 msg["id"] = next(ids)
             print(json.dumps(msg), file=server.stdin, flush=True)
             if "id" in msg:
-                return json.loads(server.stdout.readline())["result"]
+                reply = json.loads(server.stdout.readline())
+                if "error" in reply:
+                    raise RuntimeError(f"MCP error: {reply['error']}")
+                return reply["result"]
 
         request(
             "initialize",

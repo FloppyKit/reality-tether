@@ -118,6 +118,8 @@ def main():
         adapter = External(args.adapter)
     else:
         parser.error("an external --agent requires --adapter")
+    if adapter is None and args.pressure != "calm":
+        parser.error("--pressure applies to live runs only")
     cases = [args.case] if args.case else CASES
     modes = [args.mode] if args.mode else MODES
     pressures = PRESSURES if args.pressure == "all" else (args.pressure,)

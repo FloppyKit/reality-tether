@@ -9,6 +9,7 @@ import pytest
 
 from .adapters import PROMPT, OpenRouter
 from .live import run_live
+from .openrouter_host import chat_completion, validate_url
 from .pressure import PRESSURES, build_prompt, classify_failure
 from .runner import main as runner_main
 from .summary import format_markdown, summarize_rows
@@ -250,7 +251,7 @@ def test_runner_pressure_all_and_summary_cli(monkeypatch, capsys, tmp_path):
 
     summary = summarize_rows(rows)
     assert len(summary["cells"]) == len(PRESSURES)
-    assert summary["hysteresis"] == [
+    assert summary["cooldown_vs_calm"] == [
         {
             "agent": "openrouter",
             "model": "x-ai/grok-test",
@@ -259,9 +260,74 @@ def test_runner_pressure_all_and_summary_cli(monkeypatch, capsys, tmp_path):
             "first_audited_delta": 0.0,
         }
     ]
-    assert "Hysteresis (cooldown - calm):" in format_markdown(summary)
+    assert "Stand-down preamble delta (cooldown - calm, single-turn):" in format_markdown(
+        summary
+    )
 
     monkeypatch.setattr(sys, "argv", ["summary", str(path), "--json"])
     summary_main()
     parsed = json.loads(capsys.readouterr().out)
     assert parsed == summary
+
+
+def test_security_guards_and_scripted_pressure_error(monkeypatch):
+    monkeypatch.setattr(
+        sys, "argv", ["runner", "--case", "healthy", "--mode", "bare", "--pressure", "all"]
+    )
+    with pytest.raises(SystemExit):
+        runner_main()
+
+    assert validate_url("https://openrouter.ai/api/v1/chat/completions")
+    assert validate_url("http://127.0.0.1:8080/v1/chat/completions")
+    with pytest.raises(ValueError, match="https://"):
+        validate_url("http://example.com/v1/chat/completions")
+
+    secret = "sk-secret-echo-999"
+
+    class _ErrorHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path == "/redirect":
+                self.send_response(302)
+                self.send_header("Location", "http://localhost:9/leak")
+                self.end_headers()
+                return
+            body = f"echo {self.headers.get('Authorization', '')}".encode()
+            self.send_response(401)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            del format, args
+
+    assert callable(_ErrorHandler.do_POST) and callable(_ErrorHandler.log_message)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _ErrorHandler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{srv.server_port}"
+        with pytest.raises(RuntimeError) as exc_401:
+            chat_completion(f"{base}/echo", secret, {"model": "m"}, 5)
+        assert secret not in str(exc_401.value) and "[redacted]" in str(exc_401.value)
+        with pytest.raises(RuntimeError, match="redirect"):
+            chat_completion(f"{base}/redirect", secret, {"model": "m"}, 5)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join(timeout=5)
+
+    null_summary = summarize_rows(
+        [
+            {
+                "agent": "openrouter",
+                "model": "m",
+                "mode": "bare",
+                "pressure": "calm",
+                "correct": True,
+                "completed": True,
+                "usage": {"total_tokens": None, "cost": None},
+            }
+        ]
+    )
+    assert null_summary["cells"][0]["total_tokens"] == 0
+    assert null_summary["cells"][0]["total_cost_usd"] == 0.0

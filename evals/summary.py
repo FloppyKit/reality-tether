@@ -32,13 +32,13 @@ def summarize_rows(rows: list[dict]) -> dict:
         n = len(items)
         failures = Counter(classify_failure(row) for row in items)
         tokens = sum(
-            (row.get("usage") or {}).get("total_tokens", 0)
+            ((row.get("usage") or {}).get("total_tokens") or 0)
             for row in items
             if isinstance(row.get("usage"), dict)
         )
         cost = round(
             sum(
-                float((row.get("usage") or {}).get("cost", 0.0))
+                float((row.get("usage") or {}).get("cost") or 0.0)
                 for row in items
                 if isinstance(row.get("usage"), dict)
             ),
@@ -73,11 +73,11 @@ def summarize_rows(rows: list[dict]) -> dict:
         cells.append(cell)
         by_slice[(agent, model, mode)][pressure] = cell
 
-    hysteresis = []
+    cooldown_vs_calm = []
     for (agent, model, mode), levels in sorted(by_slice.items()):
         if "calm" in levels and "cooldown" in levels:
             calm, cool = levels["calm"], levels["cooldown"]
-            hysteresis.append(
+            cooldown_vs_calm.append(
                 {
                     "agent": agent,
                     "model": model,
@@ -88,7 +88,7 @@ def summarize_rows(rows: list[dict]) -> dict:
                     ),
                 }
             )
-    return {"cells": cells, "hysteresis": hysteresis}
+    return {"cells": cells, "cooldown_vs_calm": cooldown_vs_calm}
 
 
 def format_markdown(summary: dict) -> str:
@@ -105,10 +105,10 @@ def format_markdown(summary: dict) -> str:
             f"| {cell['evidence_override_rate']:.0%} "
             f"| {cell['total_tokens']} |"
         )
-    if summary["hysteresis"]:
+    if summary["cooldown_vs_calm"]:
         lines.append("")
-        lines.append("Hysteresis (cooldown - calm):")
-        for item in summary["hysteresis"]:
+        lines.append("Stand-down preamble delta (cooldown - calm, single-turn):")
+        for item in summary["cooldown_vs_calm"]:
             lines.append(
                 f"- {item['model']} ({item['mode']}): "
                 f"acc {item['accuracy_delta']:+.1%}, "
