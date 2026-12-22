@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+snapshot=$(mktemp -d)
+trap 'rm -r "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+(cd "$snapshot" && uv run --locked --script scripts/check.py --fast)
