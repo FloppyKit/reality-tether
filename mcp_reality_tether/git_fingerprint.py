@@ -21,8 +21,8 @@ ALLOWED_GIT_ENV_KEYS = frozenset({
     "SYSTEMROOT", "COMSPEC", "PATHEXT", "WINDIR",
 })
 IGNORED_ENV_DIRS = frozenset({
-    ".venv", "venv", "node_modules", ".tox", ".mypy_cache", ".ruff_cache",
-    ".pytest_cache", "__pycache__",
+    ".venv", "venv", "node_modules", ".tox", ".nox", ".hypothesis",
+    ".mypy_cache", ".ruff_cache", ".pytest_cache", "__pycache__",
 })
 IGNORED_PY_EXACT = frozenset({
     "conftest.py", "pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg",
@@ -66,20 +66,31 @@ def _base_git_cmd(
 
 
 def _filter_disable_args(cwd: Path, *, git_dir: Path | None = None) -> list[str]:
-    cmd = _base_git_cmd(git_dir=git_dir)
-    cmd.extend(["config", "--includes", "--local", "--name-only", "--get-regexp", r"^filter\..*\.(clean|smudge|process)$"])
-    proc = subprocess.run(
-        cmd, cwd=str(cwd), env=_safe_git_env(), stdin=subprocess.DEVNULL,
-        capture_output=True, text=True, timeout=DEFAULT_GIT_TIMEOUT, check=False,
-    )
-    if proc.returncode != 0 or not proc.stdout.strip():
-        return []
+    rx = r"^filter\..*\.(clean|smudge|process)$"
+    env = _safe_git_env()
+    queries: list[list[str]] = [
+        [*_base_git_cmd(git_dir=git_dir), "config", "--includes", "--name-only", "--get-regexp", rx]
+    ]
+    base_gd = git_dir if git_dir is not None else (cwd / ".git")
+    mod_roots = {base_gd / "modules"}
+    if (base_gd / "commondir").is_file():
+        try:
+            mod_roots.add((base_gd / (base_gd / "commondir").read_text(encoding="utf-8").strip()).resolve() / "modules")
+        except OSError:
+            pass
+    for mod_root in sorted(mod_roots):
+        if mod_root.is_dir():
+            for cfg in sorted(mod_root.rglob("config*")):
+                if cfg.is_file() and cfg.name in ("config", "config.worktree"):
+                    queries.append(["git", "config", "--includes", "--file", str(cfg), "--name-only", "--get-regexp", rx])
+    keys: set[str] = set()
+    for cmd in queries:
+        proc = subprocess.run(cmd, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=DEFAULT_GIT_TIMEOUT, check=False)
+        if proc.returncode == 0 and proc.stdout.strip():
+            keys.update(ln.strip() for ln in proc.stdout.splitlines() if ln.strip() and "." in ln)
     overrides: list[str] = []
     seen_drivers: set[str] = set()
-    for raw_key in sorted(set(proc.stdout.splitlines())):
-        key = raw_key.strip()
-        if not key or "." not in key:
-            continue
+    for key in sorted(keys):
         overrides.extend(["-c", f"{key}="])
         driver_prefix = key.rsplit(".", 1)[0]
         if driver_prefix not in seen_drivers:
@@ -335,7 +346,7 @@ def compute_tree_fingerprint(git_root: Path, excluded: frozenset[Path], *, git_d
         raise RuntimeError("git diff --cached failed")
     hasher.update(b"CACHED:" + cached.stdout + b"\0")
 
-    for meta_name in ("config", "info/exclude", "info/attributes"):
+    for meta_name in ("config", "config.worktree", "info/exclude", "info/attributes"):
         meta_path = _git_meta_path(git_root, meta_name, git_dir=git_dir)
         if meta_path is not None:
             _hash_single_entry(hasher, f"META:{meta_name}".encode("ascii"), meta_path, excluded)

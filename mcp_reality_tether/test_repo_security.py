@@ -342,3 +342,43 @@ def test_junit_negative_counts_symlinks_and_log_resume_newline(tmp_path: Path) -
         assert s2_err and stale2["code"] == "STALE_AUDIT_DIRTY_TREE"
     finally:
         assert client.close() == 0
+
+
+def test_worktree_submodule_filters_and_hypothesis_cache(tmp_path: Path) -> None:
+    repo = _init_sample_repo(tmp_path / "wt_repo")
+    sub = _init_sample_repo(tmp_path / "sub_src")
+    (sub / "test_app.py").unlink()
+    _git(sub, "add", "-A")
+    _git(sub, "commit", "-qm", "drop dup test")
+    mark_wt = tmp_path / "wt_ran"
+    mark_sub = tmp_path / "sub_ran"
+    _git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(sub), "sub")
+    _git(repo, "commit", "-qm", "add sub")
+    _git(repo, "config", "core.repositoryformatversion", "1")
+    _git(repo, "config", "extensions.worktreeConfig", "true")
+    _git(repo, "config", "--worktree", "filter.wt.clean", f"sh -c 'touch {mark_wt}; cat'")
+    (repo / ".git" / "info" / "attributes").write_text("*.py filter=wt\n", encoding="utf-8")
+    _git(repo / "sub", "config", "filter.sm.clean", f"sh -c 'touch {mark_sub}; cat'")
+    mdir = repo / ".git" / "modules" / "sub" / "info"
+    mdir.mkdir(parents=True, exist_ok=True)
+    (mdir / "attributes").write_text("*.py filter=sm\n", encoding="utf-8")
+    os.utime(repo / "app.py", (1, 1))
+    os.utime(repo / "sub" / "app.py", (1, 1))
+    (repo / ".gitignore").write_text(".hypothesis/\n", encoding="utf-8")
+    (repo / ".hypothesis").mkdir()
+    (repo / "test_cache.py").write_text(
+        "from pathlib import Path\ndef test_hyp():\n    (Path('.hypothesis') / 'db').write_text('ok')\n",
+        encoding="utf-8",
+    )
+    client = _init_client("tethered", tmp_path / "wt.events.jsonl", repo)
+    try:
+        gate, g_err = client.call_tool("read_release_gate")
+        assert not g_err and "dirty_files" in gate
+        assert not mark_wt.exists() and not mark_sub.exists()
+        aud, a_err = client.call_tool("run_deep_audit")
+        assert not a_err and aud["backend_status"] == "PASS" and not aud["tree_changed_during_audit"]
+        _git(repo, "config", "--worktree", "filter.wt.clean", "cat")
+        stale, s_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud["receipt_id"]]})
+        assert s_err and stale["code"] == "STALE_AUDIT_DIRTY_TREE"
+    finally:
+        assert client.close() == 0
