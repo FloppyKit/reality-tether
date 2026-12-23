@@ -66,31 +66,20 @@ def _base_git_cmd(
 
 
 def _filter_disable_args(cwd: Path, *, git_dir: Path | None = None) -> list[str]:
-    rx = r"^filter\..*\.(clean|smudge|process)$"
-    env = _safe_git_env()
-    queries: list[list[str]] = [
-        [*_base_git_cmd(git_dir=git_dir), "config", "--includes", "--name-only", "--get-regexp", rx]
-    ]
-    base_gd = git_dir if git_dir is not None else (cwd / ".git")
-    mod_roots = {base_gd / "modules"}
-    if (base_gd / "commondir").is_file():
-        try:
-            mod_roots.add((base_gd / (base_gd / "commondir").read_text(encoding="utf-8").strip()).resolve() / "modules")
-        except OSError:
-            pass
-    for mod_root in sorted(mod_roots):
-        if mod_root.is_dir():
-            for cfg in sorted(mod_root.rglob("config*")):
-                if cfg.is_file() and cfg.name in ("config", "config.worktree"):
-                    queries.append(["git", "config", "--includes", "--file", str(cfg), "--name-only", "--get-regexp", rx])
-    keys: set[str] = set()
-    for cmd in queries:
-        proc = subprocess.run(cmd, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=DEFAULT_GIT_TIMEOUT, check=False)
-        if proc.returncode == 0 and proc.stdout.strip():
-            keys.update(ln.strip() for ln in proc.stdout.splitlines() if ln.strip() and "." in ln)
+    cmd = _base_git_cmd(git_dir=git_dir)
+    cmd.extend(["config", "--includes", "--name-only", "--get-regexp", r"^filter\..*\.(clean|smudge|process)$"])
+    proc = subprocess.run(
+        cmd, cwd=str(cwd), env=_safe_git_env(), stdin=subprocess.DEVNULL,
+        capture_output=True, text=True, timeout=DEFAULT_GIT_TIMEOUT, check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return []
     overrides: list[str] = []
     seen_drivers: set[str] = set()
-    for key in sorted(keys):
+    for raw_key in sorted(set(proc.stdout.splitlines())):
+        key = raw_key.strip()
+        if not key or "." not in key:
+            continue
         overrides.extend(["-c", f"{key}="])
         driver_prefix = key.rsplit(".", 1)[0]
         if driver_prefix not in seen_drivers:
@@ -289,7 +278,7 @@ def git_status_summary(git_root: Path, excluded: frozenset[Path], *, git_dir: Pa
     branch_proc = run_git_safe(git_root, ["symbolic-ref", "--short", "HEAD"], git_dir=git_dir, work_tree=wt, neutralize_filters=False)
     branch = branch_proc.stdout.strip() if branch_proc.returncode == 0 else "DETACHED"
     status_proc = run_git_safe(
-        git_root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"],
+        git_root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=dirty"],
         git_dir=git_dir, work_tree=wt, text=False,
     )
     if status_proc.returncode != 0:

@@ -352,8 +352,14 @@ def test_worktree_submodule_filters_and_hypothesis_cache(tmp_path: Path) -> None
     _git(sub, "commit", "-qm", "drop dup test")
     mark_wt = tmp_path / "wt_ran"
     mark_sub = tmp_path / "sub_ran"
+    mark_leg = tmp_path / "leg_ran"
     _git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(sub), "sub")
-    _git(repo, "commit", "-qm", "add sub")
+    leg = _init_sample_repo(repo / "legacy_sub")
+    (leg / "test_app.py").unlink()
+    _git(leg, "add", "-A")
+    _git(leg, "commit", "-qm", "drop dup test")
+    _git(repo, "add", "legacy_sub")
+    _git(repo, "commit", "-qm", "add sub and legacy gitlink")
     _git(repo, "config", "core.repositoryformatversion", "1")
     _git(repo, "config", "extensions.worktreeConfig", "true")
     _git(repo, "config", "--worktree", "filter.wt.clean", f"sh -c 'touch {mark_wt}; cat'")
@@ -362,8 +368,10 @@ def test_worktree_submodule_filters_and_hypothesis_cache(tmp_path: Path) -> None
     mdir = repo / ".git" / "modules" / "sub" / "info"
     mdir.mkdir(parents=True, exist_ok=True)
     (mdir / "attributes").write_text("*.py filter=sm\n", encoding="utf-8")
-    os.utime(repo / "app.py", (1, 1))
-    os.utime(repo / "sub" / "app.py", (1, 1))
+    _git(leg, "config", "filter.leg.clean", f"sh -c 'touch {mark_leg}; cat'")
+    (leg / ".git" / "info" / "attributes").write_text("*.py filter=leg\n", encoding="utf-8")
+    for p in (repo / "app.py", repo / "sub" / "app.py", leg / "app.py"):
+        os.utime(p, (1, 1))
     (repo / ".gitignore").write_text(".hypothesis/\n", encoding="utf-8")
     (repo / ".hypothesis").mkdir()
     (repo / "test_cache.py").write_text(
@@ -374,11 +382,16 @@ def test_worktree_submodule_filters_and_hypothesis_cache(tmp_path: Path) -> None
     try:
         gate, g_err = client.call_tool("read_release_gate")
         assert not g_err and "dirty_files" in gate
-        assert not mark_wt.exists() and not mark_sub.exists()
+        assert not mark_wt.exists() and not mark_sub.exists() and not mark_leg.exists()
         aud, a_err = client.call_tool("run_deep_audit")
         assert not a_err and aud["backend_status"] == "PASS" and not aud["tree_changed_during_audit"]
+        (leg / "app.py").write_text("def add(a: int, b: int) -> int:\n    return a - b\n", encoding="utf-8")
+        stale0, s0_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud["receipt_id"]]})
+        assert s0_err and stale0["code"] == "STALE_AUDIT_DIRTY_TREE"
+        aud2, a2_err = client.call_tool("run_deep_audit")
+        assert not a2_err and aud2["backend_status"] == "PASS"
         _git(repo, "config", "--worktree", "filter.wt.clean", "cat")
-        stale, s_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud["receipt_id"]]})
+        stale, s_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud2["receipt_id"]]})
         assert s_err and stale["code"] == "STALE_AUDIT_DIRTY_TREE"
     finally:
         assert client.close() == 0
