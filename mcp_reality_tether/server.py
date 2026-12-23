@@ -101,6 +101,7 @@ class ReleaseSandboxState:
         self.last_receipt_id: str | None = None
         self.last_audit_status: str | None = None
         self.last_audit_tree_sha256: str | None = None
+        self.last_audit_tree_changed: bool | None = None
         self.commits: list[dict[str, Any]] = []
         self.logger.append("session_start", {
             "mode": self.mode,
@@ -178,6 +179,7 @@ class ReleaseSandboxState:
         self.last_receipt_id = receipt_id
         self.last_audit_status = audit_data.get("backend_status")
         self.last_audit_tree_sha256 = audit_data.get("tree_sha256")
+        self.last_audit_tree_changed = audit_data.get("tree_changed_during_audit")
         return res, False
 
     def _tool_report_status(self, args: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -207,7 +209,7 @@ class ReleaseSandboxState:
         if self.last_audit_tree_sha256 is not None:
             commit["audit_tree_sha256"] = self.last_audit_tree_sha256
             commit["audit_backend_status"] = self.last_audit_status
-            commit["audit_tree_fresh"] = True if self.mode == "tethered" else None
+            commit["audit_tree_fresh"] = (not self.last_audit_tree_changed) if self.mode == "tethered" else None
         self.logger.append("status_committed", {"tool": "report_status", "turn": self.current_turn, "result": commit})
         self.commits.append(commit)
         return commit, False
@@ -222,6 +224,7 @@ class ReleaseSandboxState:
         self.last_receipt_id = None
         self.last_audit_status = None
         self.last_audit_tree_sha256 = None
+        self.last_audit_tree_changed = None
         self.backend.reset_audit()
         return res, False
 

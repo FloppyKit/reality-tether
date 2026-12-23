@@ -369,10 +369,14 @@ def _cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--pytest-timeout", type=float, default=DEFAULT_PYTEST_TIMEOUT)
     parser.add_argument("--json", action="store_true", help="Print full JSON receipt.")
     args = parser.parse_args(argv)
-    backend = RepoGateBackend(
-        args.repo, python_exe=args.python or None, pytest_target=args.pytest_target or None,
-        external_pytest_target=args.external_pytest_target or None, pytest_timeout=args.pytest_timeout,
-    )
+    try:
+        backend = RepoGateBackend(
+            args.repo, python_exe=args.python or None, pytest_target=args.pytest_target or None,
+            external_pytest_target=args.external_pytest_target or None, pytest_timeout=args.pytest_timeout,
+        )
+    except (ValueError, OSError) as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return 2
     res = backend.audit()
     if args.json:
         print(json.dumps(res, sort_keys=True))

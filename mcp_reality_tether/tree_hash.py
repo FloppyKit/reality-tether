@@ -15,7 +15,7 @@ else:
 IGNORED_ENV_DIRS = frozenset({
     ".venv", "venv", "node_modules", ".tox", ".nox", ".hypothesis",
     ".mypy_cache", ".ruff_cache", ".pytest_cache", "__pycache__",
-    ".coverage", "htmlcov", ".eggs",
+    ".coverage", ".eggs",
 })
 IGNORED_PY_EXACT = frozenset({
     "conftest.py", "pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg",

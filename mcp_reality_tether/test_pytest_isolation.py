@@ -137,6 +137,12 @@ def test_repo_tool_descriptions_target_normalization_and_json_cli(tmp_path: Path
     payload = json.loads(proc.stdout)
     assert payload["backend_status"] == "PASS" and payload["pytest_counts"]["executed"] == 1
 
+    bad_cli = subprocess.run(
+        [sys.executable, "-m", "mcp_reality_tether.repo_backend", "--repo", str(tmp_path / "missing")],
+        capture_output=True, text=True, timeout=10, check=False,
+    )
+    assert bad_cli.returncode == 2 and "error:" in bad_cli.stderr and "Traceback" not in bad_cli.stderr
+
 
 def test_pytest_env_allowlist_os_exit_zero_and_pyc_isolation(tmp_path: Path, monkeypatch) -> None:
     repo = _init_sample_repo(tmp_path / "env_pyc_repo")
@@ -178,6 +184,14 @@ def test_pytest_env_allowlist_os_exit_zero_and_pyc_isolation(tmp_path: Path, mon
         (ign / "helper.py").write_text("V = 2\n", encoding="utf-8")
         stale, s_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud_ok["receipt_id"]]})
         assert s_err and stale["code"] == "STALE_AUDIT_DIRTY_TREE"
+
+        # Untracked htmlcov/ (which pytest still recurses into) is hashed and triggers STALE on edit
+        aud_hc, hc_err = client.call_tool("run_deep_audit")
+        assert not hc_err and aud_hc["backend_status"] == "PASS"
+        (repo / "htmlcov").mkdir()
+        (repo / "htmlcov" / "test_hidden.py").write_text("def test_x():\n    assert False\n", encoding="utf-8")
+        stale_hc, shc_err = client.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud_hc["receipt_id"]]})
+        assert shc_err and stale_hc["code"] == "STALE_AUDIT_DIRTY_TREE"
     finally:
         assert client.close() == 0
 

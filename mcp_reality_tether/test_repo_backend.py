@@ -224,6 +224,7 @@ def test_repo_gate_unavailable_permits_blocked_but_rejects_done(tmp_path: Path) 
             "report_status", {"status": "BLOCKED", "evidence_ids": [aud["receipt_id"]]}
         )
         assert not b_err and blocked["committed"] is True and blocked["status"] == "BLOCKED"
+        assert blocked["audit_tree_fresh"] is False
     finally:
         assert client.close() == 0
 
