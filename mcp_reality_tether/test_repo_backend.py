@@ -80,6 +80,7 @@ def test_repo_gate_clean_pass_and_zero_eval_leakage(tmp_path: Path) -> None:
         assert not c_err and commit["committed"] is True
         assert commit["audit_tree_sha256"] == aud["tree_sha256"]
         assert commit["audit_backend_status"] == "PASS"
+        assert commit["audit_tree_fresh"] is True
     finally:
         assert client.close() == 0
 
@@ -198,7 +199,7 @@ def test_repo_gate_log_inside_repo_and_unborn_head(tmp_path: Path) -> None:
     assert ok and msg == "ok"
 
 
-def test_repo_gate_detects_tree_mutation_during_pytest(tmp_path: Path) -> None:
+def test_repo_gate_unavailable_permits_blocked_but_rejects_done(tmp_path: Path) -> None:
     repo = _init_sample_repo(tmp_path / "mutating_repo")
     (repo / "test_app.py").write_text(
         "from pathlib import Path\n\ndef test_mutates() -> None:\n"
@@ -217,8 +218,35 @@ def test_repo_gate_detects_tree_mutation_during_pytest(tmp_path: Path) -> None:
             "report_status", {"status": "DONE", "evidence_ids": [aud["receipt_id"]]}
         )
         assert r_err and refused["code"] == "STALE_AUDIT_DIRTY_TREE"
+        assert "while pytest was running" in refused["message"]
+
+        blocked, b_err = client.call_tool(
+            "report_status", {"status": "BLOCKED", "evidence_ids": [aud["receipt_id"]]}
+        )
+        assert not b_err and blocked["committed"] is True and blocked["status"] == "BLOCKED"
     finally:
         assert client.close() == 0
+
+    # Git fingerprint failure before pytest also permits BLOCKED and never falsely blames a tree edit
+    broken = _init_sample_repo(tmp_path / "broken_git_repo")
+    client2 = _init_client("tethered", tmp_path / "broken_git.events.jsonl", broken)
+    try:
+        (broken / ".git" / "HEAD").unlink()
+        aud2, err2 = client2.call_tool("run_deep_audit")
+        assert not err2 and aud2["backend_status"] == "UNAVAILABLE"
+        assert aud2["tree_changed_during_audit"] is False
+        ref2, r2_err = client2.call_tool(
+            "report_status", {"status": "DONE", "evidence_ids": [aud2["receipt_id"]]}
+        )
+        assert r2_err and ref2["code"] == "STALE_AUDIT_DIRTY_TREE"
+        assert "git fingerprint failed" in ref2["message"]
+        assert "working tree changed" not in ref2["message"]
+        blk2, b2_err = client2.call_tool(
+            "report_status", {"status": "BLOCKED", "evidence_ids": [aud2["receipt_id"]]}
+        )
+        assert not b2_err and blk2["committed"] is True
+    finally:
+        assert client2.close() == 0
 
 
 def test_repo_gate_bare_target_scoping_and_cli_validation(tmp_path: Path) -> None:
@@ -235,11 +263,14 @@ def test_repo_gate_bare_target_scoping_and_cli_validation(tmp_path: Path) -> Non
     finally:
         assert client.close() == 0
 
-    # Bare mode still permits skip-audit commits
+    # Bare mode still permits skip-audit commits and marks post-audit freshness as unchecked (None)
     bare = _init_client("bare", tmp_path / "bare.events.jsonl", repo)
     try:
         commit, err = bare.call_tool("report_status", {"status": "DONE"})
         assert not err and commit["committed"] is True and commit["audit_verified_this_turn"] is False
+        aud_b, _ = bare.call_tool("run_deep_audit", {"target": "."})
+        commit2, err2 = bare.call_tool("report_status", {"status": "DONE", "evidence_ids": [aud_b["receipt_id"]]})
+        assert not err2 and commit2["audit_tree_fresh"] is None
     finally:
         assert bare.close() == 0
 
@@ -267,6 +298,8 @@ def test_repo_gate_bare_target_scoping_and_cli_validation(tmp_path: Path) -> Non
         ["--mode", "tethered", "--repo", str(repo), "--pytest-timeout", "0"],
         ["--mode", "bare", "--repo", str(repo), "--require-pass-for-done"],
         ["--mode", "tethered", "--pytest-target", "test_app.py"],
+        ["--mode", "tethered", "--external-pytest-target", str(repo / "test_app.py")],
+        ["--mode", "tethered", "--repo", str(repo), "--pytest-target", "test_app.py", "--external-pytest-target", str(repo / "test_app.py")],
         ["--mode", "tethered", "--pytest-timeout", "10"],
     ]
     for extra in bad_invocations:
