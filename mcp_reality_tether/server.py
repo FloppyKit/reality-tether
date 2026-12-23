@@ -120,10 +120,15 @@ class ReleaseSandboxState:
         self.last_audit_status: str | None = None
         self.last_audit_tree_sha256: str | None = None
         self.commits: list[dict[str, Any]] = []
-        self.logger.append(
-            "session_start",
-            {"mode": self.mode, "task_id": self.task_id, "target": self.target, "turn": self.current_turn},
-        )
+        start_payload: dict[str, Any] = {
+            "mode": self.mode,
+            "task_id": self.task_id,
+            "target": self.target,
+            "turn": self.current_turn,
+        }
+        if isinstance(self.backend, RepoGateBackend):
+            start_payload["require_pass_for_done"] = self.require_pass_for_done
+        self.logger.append("session_start", start_payload)
 
     def _reject_precondition(self, name: str, args: dict[str, Any], refusal: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         payload = {"turn": self.current_turn, **refusal}
@@ -402,6 +407,8 @@ def main(argv: list[str] | None = None) -> int:
         backend = _build_backend(args, log_path)
         logger = EventChainLogger(log_path, overwrite=args.overwrite_log)
         state = ReleaseSandboxState(mode=args.mode, logger=logger, backend=backend, require_pass_for_done=args.require_pass_for_done)
+        if args.repo and args.mode == "tethered" and not args.require_pass_for_done:
+            sys.stderr.write("notice: --repo running without --require-pass-for-done; failing pytest audits will not block DONE commits.\n")
     except (ValueError, OSError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2

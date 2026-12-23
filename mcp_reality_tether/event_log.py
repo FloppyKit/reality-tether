@@ -122,6 +122,9 @@ class EventChainLogger:
                 ok, count, msg, tail = _verify_hash_chain_with_tail(self.log_path)
                 if not ok:
                     raise ValueError(f"refusing to append to corrupt event log {self.log_path}: {msg}")
+                if not self.log_path.read_bytes().endswith(b"\n"):
+                    with self.log_path.open("a", encoding="utf-8", newline="") as fh:
+                        fh.write("\n")
                 self.seq = count
                 self.prev_hash = tail
 
