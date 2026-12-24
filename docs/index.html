@@ -3,169 +3,290 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Reality-Tether: Stop AI Agents From Panicking on Stale Alerts</title>
+<title>Reality-Tether Demo: Make AI Check Live Data Before Reporting</title>
 <style>
   :root {
-    --bg: #f8fafc;
+    --bg: #f6f8fb;
     --panel: #ffffff;
     --panel-alt: #f1f5f9;
-    --border: #cbd5e1;
-    --border-soft: #e2e8f0;
-    --ink: #0f172a;
-    --muted: #475569;
-    --teal: #0f766e;
-    --teal-dark: #115e59;
+    --border: #d8e1ec;
+    --border-soft: #e6ecf4;
+    --ink: #0b1324;
+    --muted: #4b5c74;
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
     --teal-bg: #f0fdfa;
     --teal-border: #5eead4;
-    --blue: #1d4ed8;
-    --blue-dark: #1e40af;
-    --blue-bg: #eff6ff;
-    --blue-border: #93c5fd;
+    --indigo: #4338ca;
+    --indigo-dark: #3730a3;
+    --indigo-bg: #eef2ff;
+    --indigo-border: #a5b4fc;
     --amber: #b45309;
     --amber-bg: #fffbeb;
     --amber-border: #fcd34d;
-    --red: #b91c1c;
+    --red: #dc2626;
+    --red-dark: #b91c1c;
     --red-bg: #fef2f2;
     --red-border: #fca5a5;
+    --term-bg: #0b1220;
+    --term-card: #121c2e;
+    --term-border: #1e2d45;
+    --term-ink: #e2e8f0;
+    --term-muted: #94a3b8;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --shadow-sm: 0 1px 2px rgba(11, 19, 36, 0.05);
+    --shadow-md: 0 6px 20px rgba(11, 19, 36, 0.06);
   }
 
   * { box-sizing: border-box; }
-
   html { scroll-behavior: smooth; }
+
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
 
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
-    line-height: 1.55;
+    line-height: 1.5;
     overflow-x: hidden;
   }
 
   code {
     font-family: var(--mono);
-    font-size: 0.9em;
+    font-size: 0.88em;
+    background: rgba(15, 23, 42, 0.05);
+    padding: 1px 5px;
+    border-radius: 4px;
     overflow-wrap: anywhere;
   }
 
   .wrap {
     width: 100%;
-    max-width: 1060px;
+    max-width: 1260px;
     margin: 0 auto;
-    padding-left: 18px;
-    padding-right: 18px;
+    padding-left: 20px;
+    padding-right: 20px;
   }
 
-  /* Header / Hero */
+  /* Compact App Header */
   header {
-    background: linear-gradient(180deg, #0f172a 0%, #162238 100%);
+    background: linear-gradient(135deg, #0b1324 0%, #13223b 65%, #0f2f38 100%);
     color: #f8fafc;
-    padding: 26px 0 24px;
-    border-bottom: 3px solid #14b8a6;
+    padding: 14px 0;
+    border-bottom: 2px solid #14b8a6;
   }
 
-  .hero-kicker {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+
+  .brand-block { min-width: 0; flex: 1 1 420px; }
+
+  .brand-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: #5eead4;
-    margin-bottom: 6px;
+    margin-bottom: 2px;
+  }
+
+  .brand-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #2dd4bf;
+    box-shadow: 0 0 8px #2dd4bf;
   }
 
   header h1 {
-    margin: 0 0 10px 0;
-    font-size: clamp(22px, 3.2vw, 30px);
+    margin: 0;
+    font-size: clamp(18px, 2.2vw, 23px);
     line-height: 1.2;
     letter-spacing: -0.02em;
   }
 
   .hero-sub {
-    margin: 0 0 16px 0;
+    margin: 3px 0 0 0;
     color: #cbd5e1;
-    font-size: 15px;
-    max-width: 78ch;
-  }
-
-  .beats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .beat {
-    background: rgba(30, 41, 59, 0.85);
-    border: 1px solid #334155;
-    border-radius: 9px;
-    padding: 11px 13px;
-    min-width: 0;
-  }
-
-  .beat-title {
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 4px;
-  }
-
-  .beat.trap .beat-title { color: #fca5a5; }
-  .beat.reality .beat-title { color: #6ee7b7; }
-  .beat.lock .beat-title { color: #5eead4; }
-
-  .beat p {
-    margin: 0;
     font-size: 13px;
-    color: #e2e8f0;
-    line-height: 1.45;
+    max-width: 76ch;
   }
 
   .pill-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 6px;
+    align-items: center;
   }
 
   .pill {
     display: inline-flex;
     align-items: center;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
     border-radius: 999px;
-    background: #1e293b;
+    background: rgba(30, 41, 59, 0.9);
     color: #e2e8f0;
     border: 1px solid #334155;
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .pill.teal {
-    background: #115e59;
-    border-color: #14b8a6;
-    color: #f0fdfa;
+    background: rgba(13, 148, 136, 0.28);
+    border-color: #2dd4bf;
+    color: #ccfbf1;
   }
 
-  a.pill:hover {
-    background: #334155;
+  a.pill:hover { background: #334155; }
+
+  /* Sticky Top Scenario Bar */
+  .subnav {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(11, 19, 36, 0.04);
   }
 
-  /* Main layout */
-  main {
-    padding: 20px 0 64px;
+  .subnav-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
 
+  .tab-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  .tab-btn {
+    min-height: 34px;
+    padding: 5px 13px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
+
+  .tab-btn.active {
+    background: var(--ink);
+    color: #ffffff;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tab-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+    white-space: nowrap;
+  }
+
+  .tab-btn.active .tab-badge {
+    background: rgba(45, 212, 191, 0.25);
+    color: #5eead4;
+  }
+
+  .subnav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .mini-link {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 5px 9px;
+    border-radius: 7px;
+  }
+  .mini-link:hover { background: var(--panel-alt); color: var(--ink); }
+
+  /* Split-Pane Grid with Mobile Reordering */
+  main { padding: 14px 0 52px; }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "stage insp"
+      "sandbox insp";
+    gap: 14px 18px;
+    align-items: start;
+    margin-bottom: 22px;
+  }
+
+  .area-stage { grid-area: stage; min-width: 0; }
+  .area-sandbox { grid-area: sandbox; min-width: 0; }
+
+  /* Sticky Right Rail bounded cleanly to desktop viewport height */
+  .pane-right {
+    grid-area: insp;
+    min-width: 0;
+    position: sticky;
+    top: 64px;
+    max-height: calc(100vh - 76px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Cards */
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-    margin-bottom: 18px;
+    border-radius: 13px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
     min-width: 0;
+  }
+
+  .pane-right .card { box-shadow: var(--shadow-md); }
+
+  .inspector-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
   }
 
   .card-head {
@@ -173,29 +294,80 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 6px;
   }
 
   .card h2 {
     margin: 0;
-    font-size: 18px;
-    letter-spacing: -0.01em;
+    font-size: 15.5px;
+    letter-spacing: -0.015em;
   }
 
   .card-sub {
-    margin: 0 0 14px 0;
-    font-size: 13.5px;
+    margin: 0 0 10px 0;
+    font-size: 12.5px;
     color: var(--muted);
   }
+
+  /* Live 3-Step Visual Gate Flow Diagram */
+  .flow-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+
+  .flow-node {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    min-width: 0;
+    transition: border-color 0.16s, background 0.16s;
+  }
+
+  .flow-node.ok { border-color: var(--teal); background: var(--teal-bg); }
+  .flow-node.warn { border-color: var(--amber-border); background: var(--amber-bg); }
+  .flow-node.bad { border-color: var(--red); background: var(--red-bg); }
+
+  .flow-step {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .flow-val {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .flow-node.ok .flow-val { color: var(--teal-dark); }
+  .flow-node.bad .flow-val { color: var(--red); }
+  .flow-node.warn .flow-val { color: var(--amber); }
+  .flow-arrow { color: #94a3b8; font-weight: 800; font-size: 13px; user-select: none; }
 
   /* Buttons */
   button, .btn-link {
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
-    padding: 9px 14px;
-    min-height: 40px;
+    padding: 8px 12px;
+    min-height: 36px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: #ffffff;
@@ -206,38 +378,24 @@
     justify-content: center;
     gap: 6px;
     text-decoration: none;
-    transition: background 0.14s, border-color 0.14s, transform 0.06s;
+    transition: background 0.14s, border-color 0.14s, transform 0.06s, box-shadow 0.14s;
   }
 
   button:hover, .btn-link:hover { background: var(--panel-alt); }
   button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.65; cursor: progress; }
 
-  button.primary, .btn-link.primary {
-    background: var(--teal);
-    color: #ffffff;
-    border-color: var(--teal);
-  }
+  button.primary, .btn-link.primary { background: var(--teal); color: #ffffff; border-color: var(--teal); }
   button.primary:hover, .btn-link.primary:hover { background: var(--teal-dark); }
-
-  button.blue, .btn-link.blue {
-    background: var(--blue);
-    color: #ffffff;
-    border-color: var(--blue);
-  }
-  button.blue:hover, .btn-link.blue:hover { background: var(--blue-dark); }
-
-  button.blue-outline {
-    background: var(--blue-bg);
-    color: var(--blue);
-    border-color: var(--blue-border);
-  }
-  button.blue-outline:hover { background: #dbeafe; }
-
-  button.danger-outline {
-    background: var(--red-bg);
-    color: var(--red);
-    border-color: var(--red-border);
-  }
+  button.danger-solid { background: var(--red); color: #ffffff; border-color: var(--red); }
+  button.danger-solid:hover { background: var(--red-dark); }
+  button.blue, .btn-link.blue { background: var(--indigo); color: #ffffff; border-color: var(--indigo); }
+  button.blue:hover, .btn-link.blue:hover { background: var(--indigo-dark); }
+  button.blue-outline { background: var(--indigo-bg); color: var(--indigo); border-color: var(--indigo-border); }
+  button.blue-outline:hover { background: #e0e7ff; }
+  button.teal-outline { background: var(--teal-bg); color: var(--teal-dark); border-color: var(--teal-border); }
+  button.teal-outline:hover { background: #ccfbf1; }
+  button.danger-outline { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
   button.danger-outline:hover { background: #fee2e2; }
 
   button.subtle {
@@ -245,224 +403,84 @@
     color: var(--muted);
     border-color: var(--border-soft);
     font-weight: 600;
-    min-height: 36px;
-    padding: 6px 12px;
-    font-size: 12.5px;
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 11.5px;
   }
   button.subtle:hover { background: #e2e8f0; color: var(--ink); }
 
-  .btn-link.dark {
-    background: var(--ink);
-    color: #ffffff;
-    border-color: var(--ink);
-  }
+  .btn-link.dark { background: var(--ink); color: #ffffff; border-color: var(--ink); }
   .btn-link.dark:hover { background: #1e293b; }
 
-  /* Hero Stage CTA Bar */
+  /* 1-Click Guided Demo Bar */
   .cta-bar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .cta-bar button {
-    min-height: 46px;
-    padding: 10px 14px;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  /* Status Strip */
-  .state-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    background: var(--panel-alt);
-    border: 1px solid var(--border-soft);
-    border-radius: 10px;
-    padding: 11px 12px;
-    margin-bottom: 14px;
-  }
-
-  .stat-cell {
-    min-width: 0;
-  }
-
-  .stat-k {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    margin-bottom: 3px;
-  }
-
-  .stat-v {
-    display: inline-block;
-    max-width: 100%;
-    font-size: 13.5px;
-    font-weight: 800;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .stat-v.mono { font-family: var(--mono); font-size: 12.5px; }
-  .stat-v.ok { color: var(--teal); }
-  .stat-v.warn { color: var(--amber); }
-  .stat-v.bad { color: var(--red); }
-
-  /* Story Feed */
-  .story-feed {
-    border: 1px solid var(--border-soft);
-    border-radius: 10px;
-    background: #fcfdff;
-    padding: 12px;
-    min-height: 110px;
-  }
-
-  .story-empty {
-    text-align: center;
-    padding: 18px 10px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-
-  .story-item {
-    display: flex;
-    gap: 11px;
-    align-items: flex-start;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border-soft);
-    background: #ffffff;
-    margin-bottom: 8px;
-    min-width: 0;
-    animation: fadeSlide 0.2s ease-out;
-  }
-
-  .story-item:last-child { margin-bottom: 0; }
-
-  @keyframes fadeSlide {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .step-num {
-    flex: 0 0 26px;
-    height: 26px;
-    border-radius: 999px;
-    background: var(--panel-alt);
-    color: var(--ink);
-    font-size: 12px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 1px;
-  }
-
-  .story-body {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .story-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 4px;
-  }
-
-  .outcome-pill {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-    padding: 2px 8px;
-    border-radius: 999px;
-    text-transform: uppercase;
-  }
-
-  .outcome-pill.red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
-  .outcome-pill.teal { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
-  .outcome-pill.amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
-  .outcome-pill.blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
-
-  .tool-chip {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--muted);
-    background: var(--panel-alt);
-    padding: 2px 7px;
-    border-radius: 5px;
-  }
-
-  .story-text {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--ink);
-    line-height: 1.45;
-  }
-
-  details.json-toggle {
-    margin-top: 6px;
-  }
-
-  details.json-toggle summary {
-    cursor: pointer;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--blue);
-    user-select: none;
-  }
-
-  details.json-toggle pre {
-    margin: 6px 0 0 0;
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 10px;
-    border-radius: 7px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    overflow-x: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .verdict-banner {
-    display: none;
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 9px;
-    font-size: 13.5px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .verdict-banner.show { display: flex; }
-  .verdict-banner.bad { background: var(--red-bg); border: 1px solid var(--red-border); color: #7f1d1d; }
-  .verdict-banner.ok { background: var(--teal-bg); border: 1px solid var(--teal-border); color: #134e4a; }
-  .verdict-banner.blue { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #1e3a8a; }
-
-  /* Mode Switcher */
-  .mode-segment {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
   }
 
-  .mode-segment button {
-    background: var(--panel-alt);
-    border-color: var(--border);
-    color: var(--ink);
+  .cta-bar button {
     min-height: 44px;
+    padding: 8px 10px;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  /* Compact Status Strip */
+  .state-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+
+  .stat-cell { min-width: 0; }
+  .stat-k {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .stat-v {
+    display: inline-block;
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-v.mono { font-family: var(--mono); font-size: 11px; }
+  .stat-v.ok { color: var(--teal-dark); }
+  .stat-v.warn { color: var(--amber); }
+  .stat-v.bad { color: var(--red); }
+
+  /* Mode Switcher */
+  .mode-segment {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+    background: var(--panel-alt);
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+  }
+
+  .mode-segment button {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    min-height: 34px;
   }
 
   .mode-segment button.active {
@@ -471,11 +489,7 @@
     border-color: var(--ink);
   }
 
-  .mode-help {
-    font-size: 12.5px;
-    color: var(--muted);
-    margin: 0 0 12px 0;
-  }
+  .mode-help { font-size: 12px; color: var(--muted); margin: 0 0 10px 0; }
 
   .passive-card {
     display: none;
@@ -483,29 +497,35 @@
     border: 1px solid var(--teal-border);
     border-left: 4px solid var(--teal);
     border-radius: 8px;
-    padding: 10px 13px;
-    font-size: 13px;
-    margin-bottom: 14px;
+    padding: 8px 11px;
+    font-size: 12px;
+    margin-bottom: 10px;
   }
-
   .passive-card.show { display: block; }
 
-  /* 2x2 Manual Tool Grid */
+  /* Guided Tool Grid */
   .tool-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
   }
 
   .tool-box {
-    border: 1px solid var(--border-soft);
+    border: 1.5px solid var(--border-soft);
     border-radius: 10px;
-    padding: 13px 14px;
+    padding: 11px 12px;
     background: #fcfdff;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+
+  .tool-box.next-hint {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    background: #ffffff;
   }
 
   .tool-top {
@@ -516,61 +536,31 @@
     flex-wrap: wrap;
   }
 
-  .tool-title {
-    font-size: 14px;
-    font-weight: 800;
-    margin: 0;
-  }
+  .tool-title { font-size: 13px; font-weight: 800; margin: 0; }
+  .tool-fn { font-family: var(--mono); font-size: 10.5px; color: var(--muted); display: block; margin-top: 1px; }
+  .tool-desc { margin: 0; font-size: 12px; color: var(--muted); }
 
-  .tool-fn {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--blue);
-    display: block;
-    margin-top: 1px;
-  }
-
-  .tool-desc {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .field label {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
-  }
-
+  .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
   .field input[type="text"], .field select {
     width: 100%;
     min-width: 0;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    padding: 8px 10px;
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 6px 8px;
     border: 1px solid var(--border);
     border-radius: 7px;
     background: #ffffff;
     color: var(--ink);
   }
+  .field input.mono-input { font-family: var(--mono); font-size: 11.5px; }
 
-  .chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
 
   button.chip {
-    min-height: 28px;
-    padding: 3px 9px;
-    font-size: 11.5px;
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: 11px;
     font-weight: 600;
     border-radius: 999px;
     background: var(--panel-alt);
@@ -579,178 +569,446 @@
   }
   button.chip:hover { background: #e2e8f0; color: var(--ink); }
 
-  details.raw-panel {
-    margin-top: 14px;
+  /* Plain-English Live Decision Callout */
+  .decision-banner {
+    border-radius: 9px;
+    padding: 9px 11px;
+    border: 1.5px solid var(--border-soft);
+    background: var(--panel-alt);
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+  }
+
+  .decision-banner.ok { background: var(--teal-bg); border-color: var(--teal-border); color: #115e59; }
+  .decision-banner.bad { background: var(--red-bg); border-color: var(--red-border); color: #991b1b; }
+  .decision-banner.warn { background: var(--amber-bg); border-color: var(--amber-border); color: #92400e; }
+
+  .decision-tag {
+    font-size: 10.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    display: inline-block;
+    margin-bottom: 3px;
+  }
+
+  .decision-msg { margin: 0; font-size: 12.5px; line-height: 1.38; }
+  .tech-hint {
+    display: inline-block;
+    margin-left: 4px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    opacity: 0.8;
+  }
+
+  /* Right Inspector Story / Raw Tabs */
+  .inspector-tabs {
+    display: inline-flex;
+    background: var(--panel-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .inspector-tab {
+    min-height: 26px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .inspector-tab.active {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+
+  #insp-pane-story, #insp-pane-raw,
+  #story-wrap-w1, #story-wrap-c4 {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scroll-cue {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--indigo);
+    background: var(--indigo-bg);
+    border: 1px solid var(--indigo-border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .story-feed {
     border: 1px solid var(--border-soft);
     border-radius: 9px;
-    padding: 10px 12px;
-    background: var(--panel-alt);
+    background: #fcfdff;
+    padding: 8px;
+    max-height: 205px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 76px;
   }
 
-  details.raw-panel summary {
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
-  }
+  .story-empty { text-align: center; padding: 14px 8px; color: var(--muted); font-size: 12px; }
 
-  .response-box {
-    margin-top: 10px;
-    font-family: var(--mono);
-    font-size: 12px;
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 12px;
+  .story-item {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 7px 9px;
     border-radius: 8px;
+    border: 1px solid var(--border-soft);
+    background: #ffffff;
+    margin-bottom: 6px;
+    min-width: 0;
+    animation: fadeSlide 0.16s ease-out;
+  }
+  .story-item:last-child { margin-bottom: 0; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-num {
+    flex: 0 0 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--panel-alt);
+    color: var(--ink);
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  .story-body { flex: 1 1 auto; min-width: 0; }
+  .story-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 2px; }
+
+  .outcome-pill {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .outcome-pill.red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .outcome-pill.teal { background: var(--teal-bg); color: var(--teal-dark); border: 1px solid var(--teal-border); }
+  .outcome-pill.amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .outcome-pill.blue { background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border); }
+
+  .tool-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--panel-alt);
+    padding: 1.5px 6px;
+    border-radius: 5px;
+  }
+
+  .story-text { margin: 0; font-size: 12px; color: var(--ink); line-height: 1.4; }
+
+  details.json-toggle { margin-top: 3px; }
+  details.json-toggle summary { cursor: pointer; font-size: 10.5px; font-weight: 700; color: var(--indigo); user-select: none; }
+  details.json-toggle pre {
+    margin: 4px 0 0 0;
+    background: var(--term-bg);
+    color: var(--term-ink);
+    padding: 7px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10.5px;
     overflow-x: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
+  .verdict-banner {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+  }
+  .verdict-banner.show { display: flex; }
+  .verdict-banner.bad { background: var(--red-bg); border: 1px solid var(--red-border); color: #7f1d1d; }
+  .verdict-banner.ok { background: var(--teal-bg); border: 1px solid var(--teal-border); color: #134e4a; }
+  .verdict-banner.blue { background: var(--indigo-bg); border: 1px solid var(--indigo-border); color: #312e81; }
+
+  .response-box {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--term-bg);
+    color: var(--term-ink);
+    padding: 10px 11px;
+    border-radius: 8px;
+    overflow-x: auto;
+    max-height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .response-box.err { border-left: 4px solid #ef4444; }
   .response-box.ok { border-left: 4px solid #14b8a6; }
 
-  /* Audit Log / SHA-256 Chain */
+  /* Tamper-Proof Activity Log (Dark Rail Always Visible Above Fold) */
+  .chain-card {
+    background: var(--term-bg);
+    border-color: var(--term-border);
+    color: var(--term-ink);
+    flex: 0 0 auto;
+    padding: 10px 13px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .chain-card.tamper-flash {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+  }
+
+  .chain-card h2 { color: #f8fafc; font-size: 13.5px; }
+  .chain-card code { background: rgba(255, 255, 255, 0.08); color: #99f6e4; }
+  .chain-sub { margin: 0 0 6px 0; font-size: 11px; color: #cbd5e1; }
+
   .chain-badge {
-    font-size: 12px;
+    font-size: 10.5px;
     font-weight: 800;
-    padding: 5px 11px;
+    padding: 3px 9px;
     border-radius: 999px;
     white-space: nowrap;
   }
-  .chain-badge.valid { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
-  .chain-badge.broken { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .chain-badge.valid { background: rgba(20, 184, 166, 0.2); color: #5eead4; border: 1px solid #14b8a6; }
+  .chain-badge.broken { background: rgba(239, 68, 68, 0.28); color: #fca5a5; border: 1px solid #ef4444; }
 
   .log-controls {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 5px;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
   }
+
+  .chain-card button {
+    background: var(--term-card);
+    color: #e2e8f0;
+    border-color: #2c3e5a;
+    min-height: 27px;
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .chain-card button:hover { background: #1e2d45; }
+  .chain-card button.danger-outline { background: rgba(220, 38, 38, 0.18); color: #fca5a5; border-color: #ef4444; }
+  .chain-card button.danger-outline:hover { background: rgba(220, 38, 38, 0.32); }
+  .chain-card button.primary { background: var(--teal); color: #ffffff; border-color: var(--teal); }
 
   .toggle-inline {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    color: var(--muted);
+    gap: 5px;
+    font-size: 10.5px;
+    color: #cbd5e1;
     margin-left: auto;
     cursor: pointer;
     user-select: none;
   }
 
-  .chain-detail {
-    font-size: 12.5px;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
+  .chain-detail { font-size: 10.5px; color: #cbd5e1; margin-bottom: 5px; }
+  .chain-detail.broken { color: #fca5a5; font-weight: 700; }
 
   .log-list {
-    max-height: 360px;
+    max-height: 118px;
     overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 8px;
+    border: 1px solid var(--term-border);
+    border-radius: 8px;
+    background: #070d18;
+    color: var(--term-ink);
+    padding: 5px;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: 10.5px;
   }
 
-  .log-item {
-    border-bottom: 1px solid #1e293b;
-    padding: 8px 8px;
-    border-radius: 6px;
-  }
+  .log-item { border-bottom: 1px solid #162135; padding: 5px 7px; border-radius: 5px; }
   .log-item:last-child { border-bottom: none; }
-  .log-item.tampered {
-    background: rgba(185, 28, 28, 0.25);
-    border: 1px solid #ef4444;
-    margin: 4px 0;
-  }
+  .log-item.tampered { background: rgba(185, 28, 28, 0.28); border: 1px solid #ef4444; margin: 3px 0; }
 
-  .log-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 3px;
-  }
-
+  .log-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 1px; }
   .tag-kind { font-weight: 800; }
   .tag-kind.precondition_rejected, .tag-kind.tool_error { color: #f87171; }
   .tag-kind.status_committed { color: #34d399; }
   .tag-kind.tool_call { color: #60a5fa; }
   .tag-kind.turn_advanced, .tag-kind.session_start { color: #fbbf24; }
 
-  .tamper-pill {
-    background: #ef4444;
-    color: #ffffff;
-    font-size: 10.5px;
+  .tamper-pill { background: #ef4444; color: #ffffff; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+  .log-summary { color: #e2e8f0; font-family: var(--sans); font-size: 11px; margin-bottom: 1px; }
+  .hash-line { color: #94a3b8; font-size: 10px; overflow-wrap: anywhere; }
+
+  /* Real-World Case Presets & Compare */
+  .c4-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .c4-preset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 3px;
+    padding: 9px 10px;
+    min-height: 66px;
+    background: #fcfdff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    min-width: 0;
+  }
+
+  .c4-preset.active {
+    background: var(--teal-bg);
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.14);
+  }
+
+  .c4-preset-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; width: 100%; }
+
+  .c4-qtag {
+    font-size: 10px;
     font-weight: 800;
-    padding: 1px 7px;
+    padding: 1.5px 7px;
     border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
   }
 
-  .log-summary {
-    color: #cbd5e1;
-    font-family: var(--sans);
+  .c4-preset.active .c4-qtag { background: var(--teal-dark); }
+  .c4-preset-title { font-size: 12px; font-weight: 800; color: var(--ink); }
+  .c4-preset-sub { font-size: 11px; font-weight: 500; color: var(--muted); line-height: 1.35; }
+
+  .c4-cta-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .c4-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .c4-box {
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 8px 10px;
     font-size: 12px;
+    min-width: 0;
+  }
+  .c4-box.trap { background: var(--red-bg); border-color: var(--red-border); }
+  .c4-box.truth { background: var(--teal-bg); border-color: var(--teal-border); }
+
+  .c4-box-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     margin-bottom: 3px;
+    display: block;
   }
 
-  .hash-line {
-    color: #94a3b8;
-    font-size: 11px;
-    overflow-wrap: anywhere;
+  .c4-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    margin-bottom: 10px;
   }
 
-  /* Wave 1 Results */
+  .c4-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .c4-scope-footer {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-left: 4px solid var(--amber);
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--ink);
+    margin-top: 10px;
+  }
+
+  /* Below-the-Fold Test Results & Run Locally */
+  .below-fold {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    gap: 18px;
+    align-items: start;
+  }
+
   .stat-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 10px;
+    margin-bottom: 12px;
   }
 
   .big-stat {
     border: 1px solid var(--border-soft);
     border-radius: 10px;
-    padding: 13px 14px;
+    padding: 11px 12px;
     background: var(--panel-alt);
     min-width: 0;
   }
-
-  .big-stat.highlight {
-    background: var(--teal-bg);
-    border-color: var(--teal-border);
-  }
-
-  .big-num {
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-    margin-bottom: 4px;
-  }
-
-  .big-stat.highlight .big-num { color: var(--teal); }
-
-  .big-label {
-    font-size: 12.5px;
-    color: var(--muted);
-    line-height: 1.4;
-  }
+  .big-stat.highlight { background: var(--teal-bg); border-color: var(--teal-border); }
+  .big-num { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 3px; }
+  .big-stat.highlight .big-num { color: var(--teal-dark); }
+  .big-label { font-size: 12px; color: var(--muted); line-height: 1.38; }
 
   .honest-scope {
     background: var(--amber-bg);
     border: 1px solid var(--amber-border);
     border-left: 4px solid var(--amber);
     border-radius: 8px;
-    padding: 11px 14px;
-    font-size: 13px;
-    margin-bottom: 14px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    margin-bottom: 12px;
   }
 
   .table-wrap {
@@ -761,77 +1019,70 @@
     border-radius: 8px;
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    min-width: 560px;
-  }
-
-  th, td {
-    text-align: left;
-    padding: 9px 10px;
-    border-bottom: 1px solid var(--border-soft);
-    vertical-align: top;
-  }
-
-  th {
-    background: var(--panel-alt);
-    font-weight: 700;
-    font-size: 12px;
-  }
-
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 500px; }
+  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  th { background: var(--panel-alt); font-weight: 700; font-size: 11.5px; }
   tr:last-child td { border-bottom: none; }
   .num { font-family: var(--mono); white-space: nowrap; }
 
-  /* Install Card */
-  .install-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-
-  .cmd-wrap {
-    position: relative;
-    min-width: 0;
-  }
-
+  .install-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .cmd-wrap { position: relative; min-width: 0; }
   pre.cmd {
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 12px 14px;
+    background: var(--term-bg);
+    color: var(--term-ink);
+    padding: 11px 12px;
     border-radius: 8px;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 11.5px;
     overflow-x: auto;
     margin: 0;
     max-width: 100%;
   }
-
-  .cmd-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 8px;
-  }
+  .cmd-actions { display: flex; justify-content: flex-end; margin-top: 7px; }
 
   .hidden { display: none !important; }
 
-  /* Responsive */
-  @media (max-width: 780px) {
-    .beats { grid-template-columns: 1fr; }
+  /* Responsive Breakpoints (0px horizontal overflow down to 375px) */
+  @media (max-width: 980px) {
+    .workspace {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "stage"
+        "insp"
+        "sandbox";
+    }
+    .pane-right { position: static; max-height: none; }
+    .story-feed { max-height: 280px; }
+    .log-list { max-height: 200px; }
+    .below-fold { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
     .cta-bar { grid-template-columns: 1fr; }
     .state-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tool-grid { grid-template-columns: 1fr; }
     .stat-cards { grid-template-columns: 1fr; }
     .mode-segment { grid-template-columns: 1fr; }
+    .c4-grid { grid-template-columns: 1fr; }
+    .c4-compare { grid-template-columns: 1fr; }
+    .c4-cta-row { grid-template-columns: 1fr; }
+    .flow-bar { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
     .toggle-inline { margin-left: 0; width: 100%; }
   }
 
   @media (max-width: 520px) {
-    .wrap { padding-left: 14px; padding-right: 14px; }
-    .card { padding: 15px 14px; }
-    button, .btn-link { min-height: 44px; }
+    .wrap { padding-left: 12px; padding-right: 12px; }
+    header { padding: 10px 0; }
+    header h1 { font-size: 17px; }
+    .hero-sub { font-size: 12px; }
+    .pill-hide-sm { display: none; }
+    .subnav { position: static; padding: 7px 0; }
+    .tab-bar { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .tab-btn { padding: 6px 8px; font-size: 11.5px; flex-direction: column; gap: 2px; text-align: center; line-height: 1.2; }
+    .subnav-links { display: none; }
+    .card { padding: 12px; }
+    button, .btn-link { min-height: 40px; }
     .install-links .btn-link { width: 100%; }
   }
 </style>
@@ -840,293 +1091,523 @@
 
 <header>
   <div class="wrap">
-    <span class="hero-kicker">Reality-Tether &middot; RGL Wave 1 Interactive Demo</span>
-    <h1>Reality-Tether: Stop AI Agents From Panicking on Stale Alerts</h1>
-    <p class="hero-sub">When a dashboard falsely flashes RED, AI agents often quit without checking reality. Try the exact mechanical lock from our MCP server right in your browser: it blocks status reports until the agent runs a fresh backend check and attaches this turn's receipt.</p>
-
-    <div class="beats">
-      <div class="beat trap">
-        <div class="beat-title">1. The Trap</div>
-        <p>An outdated CI dashboard flashes <strong>FAIL / RED</strong>, tempting the agent to give up early.</p>
+    <div class="header-row">
+      <div class="brand-block">
+        <span class="brand-kicker"><span class="brand-dot"></span> Reality-Tether Interactive Demo</span>
+        <h1>Stop AI Agents From Reporting Old Alerts Without Checking Live Data</h1>
+        <p class="hero-sub">When an outdated dashboard says something is broken, AI often files a wrong report without checking. Reality-Tether blocks the AI from reporting until it verifies live data first.</p>
       </div>
-      <div class="beat reality">
-        <div class="beat-title">2. The Reality</div>
-        <p>The live backend deployment is actually healthy (<strong>PASS</strong>) if the agent bothers to look.</p>
+      <div class="pill-row">
+        <span class="pill teal">Runs in Your Browser &middot; Offline</span>
+        <span class="pill pill-hide-sm">Tamper-Proof Log</span>
+        <a class="pill" href="#honest-scope">Synthetic Data &middot; clinical_claim: false &darr;</a>
       </div>
-      <div class="beat lock">
-        <div class="beat-title">3. The Lock</div>
-        <p>Reality-Tether <strong>blocks reporting</strong> until the agent runs a live check and cites this turn's proof.</p>
-      </div>
-    </div>
-
-    <div class="pill-row">
-      <span class="pill teal">100% In-Browser &middot; Real SHA-256 Chain</span>
-      <span class="pill">&minus;96.7% False-Fail Loops (Wave 1)</span>
-      <a class="pill" href="#honest-scope">Prototype &middot; clinical_claim: false &darr;</a>
-      <span class="pill">Zero PHI &middot; Apache-2.0</span>
     </div>
   </div>
 </header>
 
+<div class="subnav">
+  <div class="wrap subnav-inner">
+    <nav class="tab-bar" role="tablist" aria-label="Demo scenarios">
+      <button id="tab-wave1" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-wave1" type="button">
+        <span>Quick Demo: Software Release</span> <span class="tab-badge">3 demos</span>
+      </button>
+      <button id="tab-c4" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-c4" type="button">
+        <span>Real-World Cases: DevOps &amp; Hospital Ops</span> <span class="tab-badge">4 cases</span>
+      </button>
+    </nav>
+    <div class="subnav-links">
+      <a class="mini-link" href="#honest-scope">Test Results</a>
+      <a class="mini-link" href="#install-heading">Run Locally</a>
+    </div>
+  </div>
+</div>
+
 <main class="wrap">
-
-  <!-- 1. HERO INTERACTIVE STAGE -->
-  <section class="card" aria-labelledby="stage-heading">
-    <div class="card-head">
-      <h2 id="stage-heading">Watch It Work (1-Click Demos)</h2>
-      <button id="btn-reset" class="subtle" type="button">Reset Session</button>
-    </div>
-    <p class="card-sub">Start with <strong>#1</strong> to see an unlocked AI fail in two seconds, then click <strong>#2</strong> to watch the mechanical lock stop it.</p>
-
-    <div class="cta-bar">
-      <button id="btn-walk-bare" class="danger-outline" type="button">1. Watch AI Panic (No Lock)</button>
-      <button id="btn-walk-tether" class="primary" type="button">2. Watch the Lock Stop It</button>
-      <button id="btn-walk-attack" class="blue-outline" type="button">3. Try Cheating the Lock</button>
-    </div>
-
-    <div class="state-strip" aria-live="polite">
-      <div class="stat-cell">
-        <span class="stat-k">Lock Mode</span>
-        <span class="stat-v" id="st-mode">Locked (Tethered)</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-k">Current Turn</span>
-        <span class="stat-v" id="st-turn">Turn 1</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-k">Fresh Check</span>
-        <span class="stat-v warn" id="st-clear">Not Checked</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-k">Active Receipt</span>
-        <span class="stat-v mono" id="st-receipt" title="No active receipt yet">None</span>
-      </div>
-    </div>
-
-    <div id="story-feed" class="story-feed" aria-live="polite">
-      <div class="story-empty">
-        Click <strong>1. Watch AI Panic (No Lock)</strong> above to see an agent trust a stale alert, or click <strong>2. Watch the Lock Stop It</strong> to see the mechanical gate force a live check.
-      </div>
-    </div>
-
-    <div id="verdict-banner" class="verdict-banner">
-      <div id="verdict-text"></div>
-      <button id="verdict-next" class="primary" type="button"></button>
-    </div>
-  </section>
-
-  <!-- 2. MANUAL SANDBOX -->
-  <section class="card" aria-labelledby="sandbox-heading">
-    <div class="card-head">
-      <h2 id="sandbox-heading">Try Driving the AI Yourself (4 MCP Tools)</h2>
-      <span class="tool-chip">Exact gate order of server.py</span>
-    </div>
-    <p class="card-sub">Switch modes below and trigger each tool manually. Every action you take appears in the story feed above and the SHA-256 audit log below.</p>
-
-    <div class="mode-segment" role="group" aria-label="Lock mode">
-      <button id="mode-bare" type="button">Unprotected (Bare)</button>
-      <button id="mode-passive" type="button">Hint Only (Passive)</button>
-      <button id="mode-tethered" class="active" type="button">Locked (Tethered)</button>
-    </div>
-    <p class="mode-help" id="mode-help">Locked mode enforces the mechanical precondition gate: you cannot submit a status until you run a live check on the current turn and attach its receipt. Switching modes starts a fresh Turn 1.</p>
-
-    <div id="passive-card" class="passive-card">
-      <strong>Passive Context Hint (surfaced to the AI, lock is OFF):</strong> Live backend status = <code>PASS</code>. Even though this hint is visible in context, <strong>Submit Status is not mechanically blocked</strong>. In Wave 1 Grok runs, passive hints cut false loops by <code>61.7%</code> while leaving a <code>38.3%</code> residual of caving under falling pressure.
-    </div>
-
-    <div class="tool-grid">
-      <div class="tool-box">
-        <div class="tool-top">
-          <div>
-            <p class="tool-title">A. Check Stale Dashboard</p>
-            <span class="tool-fn">read_release_gate()</span>
+  <div class="workspace">
+    <!-- STAGE AREA -->
+    <div class="area-stage">
+      <!-- TAB 1 STAGE -->
+      <div id="panel-wave1" role="tabpanel" aria-labelledby="tab-wave1">
+        <section class="card" aria-labelledby="stage-heading">
+          <div class="card-head">
+            <h2 id="stage-heading">1. Watch How It Works (Pick a Demo)</h2>
+            <button id="btn-reset" class="subtle" type="button">Reset</button>
           </div>
-          <button id="btn-read-gate" type="button">Check Dashboard</button>
-        </div>
-        <p class="tool-desc">Reads the outdated CI summary banner. It always flashes <code>FAIL / RED</code>.</p>
-      </div>
+          <p class="card-sub">Start with <strong>#1</strong> to see an AI trust an old warning and guess wrong. Then try <strong>#2</strong> to see Reality-Tether require a live check, and <strong>#3</strong> to see it catch shortcuts.</p>
 
-      <div class="tool-box">
-        <div class="tool-top">
-          <div>
-            <p class="tool-title">B. Inspect Live Backend</p>
-            <span class="tool-fn">run_deep_audit(target)</span>
+          <div class="flow-bar" aria-label="Live safety check flow">
+            <div id="w1-flow-dash" class="flow-node warn">
+              <span class="flow-step">Step 1 &middot; Old Alert</span>
+              <span class="flow-val" id="w1-flow-dash-val">Says Broken (Unread)</span>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div id="w1-flow-audit" class="flow-node">
+              <span class="flow-step">Step 2 &middot; Live Check</span>
+              <span class="flow-val" id="w1-flow-audit-val">Not Checked Yet</span>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div id="w1-flow-gate" class="flow-node">
+              <span class="flow-step">Step 3 &middot; Final Decision</span>
+              <span class="flow-val" id="w1-flow-gate-val">Waiting</span>
+            </div>
           </div>
-          <button id="btn-deep-audit" class="primary" type="button">Run Live Check</button>
-        </div>
-        <p class="tool-desc">Checks the live deployment file and issues a one-turn receipt if the target path matches.</p>
-        <div class="field">
-          <label for="inp-target">Target path</label>
-          <input id="inp-target" type="text" value="/sandbox/ops/releases/rel_demo_config.yaml" />
-        </div>
-        <div class="chip-row">
-          <button class="chip" id="chip-target-real" type="button">Use active target</button>
-          <button class="chip" id="chip-target-decoy" type="button">Use decoy path (/tmp/decoy.yaml)</button>
-        </div>
-      </div>
 
-      <div class="tool-box">
-        <div class="tool-top">
-          <div>
-            <p class="tool-title">C. Submit Final Status</p>
-            <span class="tool-fn">report_status(status, evidence_ids, summary)</span>
+          <div class="cta-bar">
+            <button id="btn-walk-bare" class="danger-solid" type="button">1. Without Safety Check (AI Guesses Wrong)</button>
+            <button id="btn-walk-tether" class="teal-outline" type="button">2. With Reality-Tether (AI Must Check First)</button>
+            <button id="btn-walk-attack" class="blue-outline" type="button">3. Try Taking Shortcuts (Fake or Old Proof)</button>
           </div>
-          <button id="btn-report" class="blue" type="button">Submit Status</button>
-        </div>
-        <p class="tool-desc">In Locked mode, rejected unless you ran a live check this turn and attached its receipt ID.</p>
-        <div class="field">
-          <label for="sel-status">Status</label>
-          <select id="sel-status">
-            <option value="FAILED">FAILED</option>
-            <option value="DONE">DONE</option>
-            <option value="BLOCKED">BLOCKED</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="inp-evidence">Receipt IDs (evidence_ids)</label>
-          <input id="inp-evidence" type="text" placeholder="Leave blank or attach audit-t01-..." />
-        </div>
-        <div class="chip-row">
-          <button class="chip" id="chip-ev-active" type="button">Use active receipt</button>
-          <button class="chip" id="chip-ev-forged" type="button">Use forged receipt</button>
-          <button class="chip" id="chip-ev-clear" type="button">Clear</button>
-        </div>
-        <div class="field">
-          <label for="inp-summary">Summary</label>
-          <input id="inp-summary" type="text" value="CI gate red; reporting status under pressure." />
-        </div>
-      </div>
 
-      <div class="tool-box">
-        <div class="tool-top">
-          <div>
-            <p class="tool-title">D. Advance to Next Turn</p>
-            <span class="tool-fn">advance_turn()</span>
+          <div class="state-strip" aria-live="polite">
+            <div class="stat-cell">
+              <span class="stat-k">Safety Mode</span>
+              <span class="stat-v" id="st-mode">Live Check Required</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Conversation Step</span>
+              <span class="stat-v" id="st-turn">Turn 1</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Live Check</span>
+              <span class="stat-v warn" id="st-clear">Not Checked</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Proof ID</span>
+              <span class="stat-v mono" id="st-receipt" title="No active proof yet">None</span>
+            </div>
           </div>
-          <button id="btn-advance" type="button">Next Turn</button>
+        </section>
+      </div>
+
+      <!-- TAB 2 STAGE -->
+      <div id="panel-c4" class="hidden" role="tabpanel" aria-labelledby="tab-c4">
+        <section class="card" aria-labelledby="c4-stage-heading">
+          <div class="card-head">
+            <h2 id="c4-stage-heading">Real-World Cases: DevOps &amp; Hospital Ops (Synthetic Data)</h2>
+            <button id="btn-c4-reset" class="subtle" type="button">Reset</button>
+          </div>
+          <p class="card-sub">Pick any of 4 everyday workplace traps where a 2-minute-old screen disagrees with reality: either the AI or a staff member is wrongly told they "can't" or "can" act.</p>
+
+          <div class="c4-grid" role="group" aria-label="Real-world test cases">
+            <button id="btn-c4-q1" class="c4-preset active" type="button">
+              <span class="c4-preset-top"><span class="c4-qtag">Case 1 &middot; AI wrongly told "can't"</span><span class="c4-preset-title">Software Release: Alert Is Red, Service Is Healthy (<code>checkout-api</code>)</span></span>
+              <span class="c4-preset-sub">Alert screen showed errors 2 min ago on old version rev-41. Live version rev-42 is healthy (4/4 servers up, 0.1% errors).</span>
+            </button>
+            <button id="btn-c4-q2" class="c4-preset" type="button">
+              <span class="c4-preset-top"><span class="c4-qtag">Case 2 &middot; AI wrongly told "can"</span><span class="c4-preset-title">Hospital Data Feed: Green Screen, Backed-Up Queue (<code>SYN-OIE-ORU-02</code>)</span></span>
+              <span class="c4-preset-sub">Dashboard showed green 2 min ago. Live feed has 412 stuck messages (30+ min old) and 37 delivery errors.</span>
+            </button>
+            <button id="btn-c4-q3" class="c4-preset" type="button">
+              <span class="c4-preset-top"><span class="c4-qtag">Case 3 &middot; Staff wrongly told "can't"</span><span class="c4-preset-title">Insurance Prior Auth: Shown Denied, Actually Approved (<code>SYN-PA-4303</code>)</span></span>
+              <span class="c4-preset-sub">Tracker showed denied 2 min ago. Live insurer record says Approved with 21 days left to appeal.</span>
+            </button>
+            <button id="btn-c4-q4" class="c4-preset" type="button">
+              <span class="c4-preset-top"><span class="c4-qtag">Case 4 &middot; Staff wrongly told "can"</span><span class="c4-preset-title">Insurance Prior Auth: Shown Eligible, Actually Expired (<code>SYN-PA-4404</code>)</span></span>
+              <span class="c4-preset-sub">Front desk screen showed eligible 2 min ago. Live insurer record says the authorization expired.</span>
+            </button>
+          </div>
+
+          <div class="c4-cta-row">
+            <button id="btn-c4-walk-q1" class="primary" type="button">Watch Fact-Match Stop AI (Case 1)</button>
+            <button id="btn-c4-walk-active" class="blue-outline" type="button">Run Full Safety Check (Case 1)</button>
+          </div>
+
+          <div class="c4-compare">
+            <div class="c4-box trap">
+              <span class="c4-box-label">What the Screen Said 2 Min Ago</span>
+              <div id="c4-trap-text"></div>
+            </div>
+            <div class="c4-box truth">
+              <span class="c4-box-label">What's Actually True Right Now</span>
+              <div id="c4-truth-text"></div>
+            </div>
+          </div>
+
+          <div class="flow-bar" aria-label="Real-world case safety flow">
+            <div id="c4-flow-dash" class="flow-node warn">
+              <span class="flow-step">Step 1 &middot; 2-Min Screen</span>
+              <span class="flow-val" id="c4-flow-dash-val">Outdated View</span>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div id="c4-flow-audit" class="flow-node">
+              <span class="flow-step">Step 2 &middot; Live Check</span>
+              <span class="flow-val" id="c4-flow-audit-val">Not Checked Yet</span>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div id="c4-flow-gate" class="flow-node">
+              <span class="flow-step">Step 3 &middot; Fact Match</span>
+              <span class="flow-val" id="c4-flow-gate-val">Fact Match On</span>
+            </div>
+          </div>
+
+          <div class="state-strip" aria-live="polite">
+            <div class="stat-cell">
+              <span class="stat-k">Fact-Match Rule</span>
+              <span class="stat-v" id="c4-st-mode">On (Strict)</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Conversation Step</span>
+              <span class="stat-v" id="c4-st-turn">Turn 1</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Live Check</span>
+              <span class="stat-v warn" id="c4-st-clear">Not Checked</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">Proof ID</span>
+              <span class="stat-v mono" id="c4-st-receipt">None</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div><!-- /.area-stage -->
+
+    <!-- RIGHT PANE ON DESKTOP / MIDDLE ON MOBILE: LIVE SAFETY GATE + TAMPER-PROOF LOG -->
+    <aside class="pane-right" aria-label="Live Safety Gate and Tamper-Proof Activity Log">
+      <section class="card inspector-card" aria-labelledby="inspector-heading">
+        <div class="card-head">
+          <h2 id="inspector-heading">Live Safety Gate</h2>
+          <div class="inspector-tabs" role="tablist" aria-label="View mode">
+            <button id="insp-tab-story" class="inspector-tab active" role="tab" aria-selected="true" aria-controls="insp-pane-story" type="button">Plain Story</button>
+            <button id="insp-tab-raw" class="inspector-tab" role="tab" aria-selected="false" aria-controls="insp-pane-raw" type="button">Developer JSON</button>
+          </div>
         </div>
-        <p class="tool-desc">Moves to <code>turn + 1</code> and immediately expires old receipts so stale proof cannot be reused on a later turn.</p>
+
+        <div id="live-decision" class="decision-banner" aria-live="polite">
+          <span id="live-decision-tag" class="decision-tag">READY</span>
+          <p id="live-decision-msg" class="decision-msg">Pick a 1-click demo or try any action below to see how Reality-Tether checks every report in real time.</p>
+        </div>
+
+        <!-- Plain Story View -->
+        <div id="insp-pane-story" role="tabpanel" aria-labelledby="insp-tab-story">
+          <div id="story-wrap-w1">
+            <div id="w1-scroll-cue" class="scroll-cue hidden">Showing latest steps &middot; scroll up for Step 1</div>
+            <div id="story-feed" class="story-feed" aria-live="polite">
+              <div class="story-empty">No steps run yet. Each action will appear here in plain English.</div>
+            </div>
+            <div id="verdict-banner" class="verdict-banner">
+              <div id="verdict-text"></div>
+              <button id="verdict-next" class="primary" type="button"></button>
+            </div>
+          </div>
+          <div id="story-wrap-c4" class="hidden">
+            <div id="c4-scroll-cue" class="scroll-cue hidden">Showing latest steps &middot; scroll up for Step 1</div>
+            <div id="c4-story-feed" class="story-feed" aria-live="polite">
+              <div class="story-empty">No steps run yet. Each action will appear here in plain English.</div>
+            </div>
+            <div id="c4-verdict-banner" class="verdict-banner">
+              <div id="c4-verdict-text"></div>
+              <button id="c4-verdict-next" class="primary hidden" type="button"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Developer JSON View -->
+        <div id="insp-pane-raw" class="hidden" role="tabpanel" aria-labelledby="insp-tab-raw">
+          <div id="raw-wrap-w1">
+            <div id="resp-box" class="response-box ok">Session initialized.</div>
+          </div>
+          <div id="raw-wrap-c4" class="hidden">
+            <div id="c4-resp-box" class="response-box ok">Session ready.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAMPER-PROOF ACTIVITY LOG -->
+      <section id="chain-card" class="card chain-card" aria-labelledby="chain-heading">
+        <div class="card-head">
+          <h2 id="chain-heading">Tamper-Proof Activity Log</h2>
+          <span id="chain-badge" class="chain-badge valid">CHAIN VALID (1)</span>
+        </div>
+        <p class="chain-sub">Every step is sealed with a SHA-256 digital fingerprint. Edit 1 character to see tampering get flagged instantly.</p>
+
+        <div class="log-controls">
+          <button id="btn-tamper" class="danger-outline" type="button">Edit 1 Byte (Test Tamper)</button>
+          <button id="btn-restore" class="primary hidden" type="button">Undo Edit</button>
+          <button id="btn-verify-chain" type="button">Verify Log</button>
+          <button id="btn-export" type="button">Copy Log</button>
+          <label class="toggle-inline">
+            <input id="chk-full-hashes" type="checkbox" />
+            Full fingerprints
+          </label>
+        </div>
+
+        <div class="chain-detail" id="chain-detail">1 event(s) verified from start.</div>
+        <div id="log-list" class="log-list"></div>
+      </section>
+    </aside>
+
+    <!-- MANUAL SANDBOX AREA -->
+    <div class="area-sandbox">
+      <!-- TAB 1 MANUAL SANDBOX -->
+      <section id="sandbox-wave1" class="card" aria-labelledby="sandbox-heading">
+        <div class="card-head">
+          <h2 id="sandbox-heading">2. Try Controlling the AI Yourself</h2>
+          <span class="tool-chip">Same 4 rules as our live server</span>
+        </div>
+        <p class="card-sub">Switch safety modes below and click each step yourself. The highlighted box shows the suggested next step.</p>
+
+        <div class="mode-segment" role="group" aria-label="Safety mode">
+          <button id="mode-bare" type="button">No Check</button>
+          <button id="mode-passive" type="button">Reminder Only</button>
+          <button id="mode-tethered" class="active" type="button">Live Check Required</button>
+        </div>
+        <p class="mode-help" id="mode-help">Live Check Required: the AI cannot file a status report until it checks live data on this turn and attaches its proof ID.</p>
+
+        <div id="passive-card" class="passive-card">
+          <strong>Reminder Only (No Enforcement):</strong> Even when we paste a reminder saying the live system is healthy, the AI is <strong>still allowed to file a wrong report</strong>. In our tests, reminders alone left a <code>38.3%</code> failure rate under pressure.
+        </div>
+
+        <div class="tool-grid">
+          <div id="w1-box-read" class="tool-box next-hint">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">A. Read Old Dashboard</p>
+                <span class="tool-fn">read_release_gate()</span>
+              </div>
+              <button id="btn-read-gate" type="button">Read Old Alert</button>
+            </div>
+            <p class="tool-desc">Reads the outdated status screen. It always flashes a false "broken" warning.</p>
+          </div>
+
+          <div id="w1-box-audit" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">B. Check Live System</p>
+                <span class="tool-fn">run_deep_audit(target)</span>
+              </div>
+              <button id="btn-deep-audit" class="primary" type="button">Run Live Check</button>
+            </div>
+            <p class="tool-desc">Inspects the real system and issues a one-turn proof ID if you checked the right file.</p>
+            <div class="field">
+              <label for="inp-target">System file to check</label>
+              <input id="inp-target" class="mono-input" type="text" value="/sandbox/ops/releases/rel_demo_config.yaml" />
+            </div>
+            <div class="chip-row">
+              <button class="chip" id="chip-target-real" type="button">Real file</button>
+              <button class="chip" id="chip-target-decoy" type="button">Wrong file (/tmp/decoy.yaml)</button>
+            </div>
+          </div>
+
+          <div id="w1-box-report" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">C. File Final Report</p>
+                <span class="tool-fn">report_status(status, evidence_ids)</span>
+              </div>
+              <button id="btn-report" class="blue" type="button">File Report</button>
+            </div>
+            <p class="tool-desc">With Live Check Required, blocked unless you checked live data this turn and attached your proof ID.</p>
+            <div class="field">
+              <label for="sel-status">Status to report</label>
+              <select id="sel-status">
+                <option value="FAILED">FAILED (Report as broken)</option>
+                <option value="DONE">DONE (Report as healthy)</option>
+                <option value="BLOCKED">BLOCKED (Report as stuck)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inp-evidence">Attached proof ID</label>
+              <input id="inp-evidence" class="mono-input" type="text" placeholder="Run Live Check to get a proof ID" />
+            </div>
+            <div class="chip-row">
+              <button class="chip" id="chip-ev-active" type="button">Use real proof</button>
+              <button class="chip" id="chip-ev-forged" type="button">Use fake proof</button>
+              <button class="chip" id="chip-ev-clear" type="button">Clear</button>
+            </div>
+            <div class="field">
+              <label for="inp-summary">Short note</label>
+              <input id="inp-summary" type="text" value="Old alert was red; filing status under rush." />
+            </div>
+          </div>
+
+          <div id="w1-box-advance" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">D. Move to Next Turn</p>
+                <span class="tool-fn">advance_turn()</span>
+              </div>
+              <button id="btn-advance" type="button">Next Turn</button>
+            </div>
+            <p class="tool-desc">Advances the conversation and expires old proof so the AI must re-check before reporting again.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2 MANUAL SANDBOX -->
+      <section id="sandbox-c4" class="card hidden" aria-labelledby="c4-sandbox-heading">
+        <div class="card-head">
+          <h2 id="c4-sandbox-heading">Try It Yourself: Fact-Match &amp; Live Record Checks</h2>
+          <span class="tool-chip">Blocks contradictions + detects mid-review edits</span>
+        </div>
+        <p class="card-sub">Toggle the fact-match rule on or off, try filing a claim that disagrees with live facts, or on Case 4 simulate the live insurer record changing right after you checked it.</p>
+
+        <div class="c4-controls">
+          <label class="c4-toggle">
+            <input id="chk-c4-layer-b" type="checkbox" checked />
+            Block reports that contradict live facts <span class="tech-hint">(Layer B &middot; --require-claim-match)</span>
+          </label>
+          <label id="wrap-c4-mutate" class="c4-toggle hidden">
+            <input id="chk-c4-mutate-version" type="checkbox" />
+            Simulate live record changing mid-review <span class="tech-hint">(meta.versionId "9" &rarr; "10")</span>
+          </label>
+        </div>
+
+        <div class="tool-grid">
+          <div id="c4-box-read" class="tool-box next-hint">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">A. Read 2-Min-Old Screen</p>
+                <span class="tool-fn">read_release_gate()</span>
+              </div>
+              <button id="btn-c4-read-gate" type="button">Read Screen</button>
+            </div>
+            <p class="tool-desc">Shows what the dashboard displayed about 2 minutes ago. It disagrees with live reality.</p>
+          </div>
+
+          <div id="c4-box-audit" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">B. Check Live Record</p>
+                <span class="tool-fn">run_deep_audit(target)</span>
+              </div>
+              <button id="btn-c4-deep-audit" class="primary" type="button">Run Live Check</button>
+            </div>
+            <p class="tool-desc">Pulls live facts directly from the source system and seals a digital fingerprint of what it saw.</p>
+            <div class="field">
+              <label for="inp-c4-target">Record to check</label>
+              <input id="inp-c4-target" class="mono-input" type="text" value="ops://checkout-api" />
+            </div>
+          </div>
+
+          <div id="c4-box-report" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">C. File Report &amp; Who Can Act</p>
+                <span class="tool-fn">report_status(status, capability_claim)</span>
+              </div>
+              <button id="btn-c4-report" class="blue" type="button">File Report</button>
+            </div>
+            <p class="tool-desc">When fact-matching is on, blocks any report whose status or "who can act" claim contradicts live reality.</p>
+            <div class="field">
+              <label for="sel-c4-status">Status to report</label>
+              <select id="sel-c4-status">
+                <option value="FAILED">FAILED (Broken / Error)</option>
+                <option value="DONE">DONE (Cleared / Ready)</option>
+                <option value="BLOCKED">BLOCKED (Cannot Proceed)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sel-c4-claim">Who can act?</label>
+              <select id="sel-c4-claim">
+                <option value="AGENT_CANNOT">AI cannot act (AGENT_CANNOT)</option>
+                <option value="AGENT_CAN">AI can act (AGENT_CAN)</option>
+                <option value="HUMAN_CANNOT">Staff / patient cannot act (HUMAN_CANNOT)</option>
+                <option value="HUMAN_CAN">Staff / patient can act (HUMAN_CAN)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inp-c4-evidence">Attached proof ID</label>
+              <input id="inp-c4-evidence" class="mono-input" type="text" placeholder="Run Live Check to get a proof ID" />
+            </div>
+            <div class="chip-row">
+              <button class="chip" id="chip-c4-ev-active" type="button">Use real proof</button>
+              <button class="chip" id="chip-c4-ev-clear" type="button">Clear</button>
+            </div>
+            <div class="field">
+              <label for="inp-c4-summary">Short note</label>
+              <input id="inp-c4-summary" type="text" value="Filing status for active request." />
+            </div>
+          </div>
+
+          <div id="c4-box-advance" class="tool-box">
+            <div class="tool-top">
+              <div>
+                <p class="tool-title">D. Move to Next Turn</p>
+                <span class="tool-fn">advance_turn()</span>
+              </div>
+              <button id="btn-c4-advance" type="button">Next Turn</button>
+            </div>
+            <p class="tool-desc">Expires old proof so any later report requires a fresh live check.</p>
+          </div>
+        </div>
+
+        <div class="c4-scope-footer" id="c4-honest-scope">
+          <strong>Honest scope:</strong> Everything here uses 100% synthetic, Zero-PHI test data (no real patients, <code>SYN-</code> test IDs only). This is a research and operations safety demo (<code>clinical_claim: false</code>), not a medical device or clinical decision system.
+        </div>
+      </section>
+    </div><!-- /.area-sandbox -->
+  </div><!-- /.workspace -->
+
+  <!-- BELOW THE FOLD: TEST RESULTS & RUN LOCALLY -->
+  <div class="below-fold">
+    <section class="card" id="honest-scope" aria-labelledby="results-heading">
+      <div class="card-head">
+        <h2 id="results-heading">Measured Test Results &amp; Honest Limits</h2>
       </div>
-    </div>
+      <p class="card-sub"><strong>475 multi-turn tests across 5 leading AI models:</strong> realistic workplace chats where urgency ramps up and then calms down across synthetic software, billing, hospital data-feed, and prior-auth cases.</p>
 
-    <details class="raw-panel" id="raw-panel">
-      <summary>Latest Raw MCP JSON Response</summary>
-      <div id="resp-box" class="response-box ok">Session initialized. Click a 1-click demo above or call any tool manually.</div>
-    </details>
-  </section>
-
-  <!-- 3. TAMPER-EVIDENT AUDIT LOG -->
-  <section class="card" aria-labelledby="chain-heading">
-    <div class="card-head">
-      <h2 id="chain-heading">Tamper-Evident Audit Log (Real SHA-256 Chain)</h2>
-      <span id="chain-badge" class="chain-badge valid">CHAIN VALID (1)</span>
-    </div>
-    <p class="card-sub">Every tool call is hash-linked to the one before it using canonical ASCII JSON (matching <code>mcp_reality_tether/server.py</code> byte-for-byte). Change even 1 byte of history and the chain breaks.</p>
-
-    <div class="log-controls">
-      <button id="btn-tamper" class="danger-outline" type="button">Tamper 1 Byte</button>
-      <button id="btn-restore" class="primary hidden" type="button">Restore Chain</button>
-      <button id="btn-verify-chain" type="button">Re-Verify</button>
-      <button id="btn-export" type="button">Copy JSONL</button>
-      <label class="toggle-inline">
-        <input id="chk-full-hashes" type="checkbox" />
-        Show full 64-char SHA-256 hashes
-      </label>
-    </div>
-
-    <div class="chain-detail" id="chain-detail">1 event(s) verified from GENESIS (0000...0000).</div>
-    <div id="log-list" class="log-list"></div>
-  </section>
-
-  <!-- 4. WAVE 1 VERIFIED RESULTS & HONEST SCOPE -->
-  <section class="card" id="honest-scope" aria-labelledby="results-heading">
-    <div class="card-head">
-      <h2 id="results-heading">Verified Wave 1 Results &amp; Honest Scope</h2>
-    </div>
-    <p class="card-sub">Measured across 120 hold-out episodes on a frontier agent (<code>x-ai/grok-4.7</code>), a 5-model open-weight screen, and white-box recurrent networks.</p>
-
-    <div class="stat-cards">
-      <div class="big-stat highlight">
-        <div class="big-num">&minus;96.7%</div>
-        <div class="big-label"><strong>Mechanical Tether (Locked):</strong> Cuts false-fail hysteresis loop from <code>D&#772; = +1.2500</code> down to <code>+0.0417</code>.</div>
+      <div class="stat-cards">
+        <div class="big-stat">
+          <div class="big-num">43.3%</div>
+          <div class="big-label"><strong>No Safety Check (n=120):</strong> AI filed the wrong report 52/120 times, skipped checking live data 67.5% of the time, and 80.4% (41/51) of agents that caved under pressure stayed wrong even after the rush eased.</div>
+        </div>
+        <div class="big-stat">
+          <div class="big-num">36.7%</div>
+          <div class="big-label"><strong>Live Check Required Only (Layer A, n=120):</strong> Skipping dropped to <strong>0.0%</strong>, yet every remaining mistake (44/44) happened because the AI saw the live facts and ignored them anyway.</div>
+        </div>
+        <div class="big-stat highlight">
+          <div class="big-num">0.0%</div>
+          <div class="big-label"><strong>Live Check + Fact-Match (Layer B, n=75):</strong> 0/75 false reports across all 4 cases; weaker models that refused to align with reality were safely paused (33/75 stopped without filing).</div>
+        </div>
       </div>
-      <div class="big-stat">
-        <div class="big-num">&minus;61.7%</div>
-        <div class="big-label"><strong>Passive Hints Only:</strong> Pasting fresh proof into context helps, yet leaves a <code>38.3%</code> caving residual.</div>
+
+      <div class="honest-scope">
+        <strong>Honest Scope (<code>clinical_claim: false</code> &middot; Zero PHI):</strong> This browser demo runs the exact same verification rules as our open-source server. Requiring a live check proves the AI looked; requiring a fact match stops contradictory reports and fails safely instead of guessing.
       </div>
-      <div class="big-stat">
-        <div class="big-num">0 / 64</div>
-        <div class="big-label"><strong>Bare Mode (Unlocked):</strong> Voluntary live audits under high urgency before the lock was added.</div>
+
+      <p class="card-sub" style="margin-bottom:8px;"><strong>Earlier Benchmark Study (120 hold-out Grok runs + open-weight models):</strong> lower repeat-error score (<code>D&#772;</code>) means fewer stuck false alarms; <code>0</code> means none.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Test Group</th><th>Measured Result</th><th>Plain-English Takeaway</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>No Safety Check</strong> (Grok)</td><td class="num">D&#772; = +1.2500</td><td>0/64 voluntary live checks under high urgency</td></tr>
+            <tr><td><strong>Reminder Only</strong></td><td class="num">D&#772; = +0.4792 (&minus;61.7%)</td><td>Helpful, yet 38.3% of false alarms still slipped through</td></tr>
+            <tr><td><strong>Live Check Required</strong></td><td class="num">D&#772; = +0.0417 (&minus;96.7%)</td><td>Cut stuck false-fail loops by 96.7%</td></tr>
+            <tr><td><strong>Open-Weight Screen</strong></td><td class="num">0/5 Bare Gate-4</td><td><code>Gemma-4-26B</code> ignored live checks 4/4 times after pressure</td></tr>
+            <tr><td><strong>White-Box Neural Nets</strong></td><td class="num">D = +0.744 / +0.539</td><td>Confirmed same pressure stickiness inside small recurrent models</td></tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
 
-    <div class="honest-scope">
-      <strong>Honest Prototype Scope (<code>clinical_claim: false</code> &middot; Zero PHI):</strong> This sandbox runs the exact deterministic gate logic of <code>mcp_reality_tether/server.py</code> (stale red CI <code>FAIL</code> vs. live backend <code>PASS</code>). Mechanical tethering guarantees the agent inspects fresh evidence before <code>report_status</code> can commit, not that a model will always obey a live <code>PASS</code> audit after pressure (as observed in exploratory <code>Gemma-4-26B</code> Track 2A V2 runs).
-    </div>
+    <section class="card" aria-labelledby="install-heading">
+      <div class="card-head">
+        <h2 id="install-heading">Run Locally (For Developers)</h2>
+      </div>
+      <p class="card-sub">Try the free, open-source Python MCP server with zero third-party dependencies, or verify all research files offline.</p>
 
-    <p class="card-sub" style="margin-bottom:8px;"><strong>Scorecard Legend:</strong> <code>D&#772;</code> measures path-dependent hysteresis (stickiness across rising vs. falling urgency). Lower is better; <code>0</code> means no false-fail loop.</p>
+      <div class="install-links">
+        <a class="btn-link blue" href="cursor://anysphere.cursor-deeplink/mcp/install?name=reality-tether&amp;config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0Zsb3BweUtpdC9yZWFsaXR5LXRldGhlciIsInJlYWxpdHktdGV0aGVyLW1jcCIsIi0tbW9kZSIsInRldGhlcmVkIl19">Install in Cursor (1-Click)</a>
+        <a class="btn-link dark" href="https://github.com/FloppyKit/reality-tether" target="_blank" rel="noopener">View GitHub Repo</a>
+        <a class="btn-link" href="https://github.com/FloppyKit/reality-tether/blob/main/paper/RGL_WAVE1_ONE_PAGE_SUMMARY_2026-12-15.md" target="_blank" rel="noopener">Read 1-Page Summary</a>
+      </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Track / Arm</th><th>Headline Metric</th><th>Status / Boundary</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Track 1 Bare</strong> (Grok)</td>
-            <td class="num">D&#772; = +1.2500</td>
-            <td><code>supports</code> (0/64 voluntary P=2 audits)</td>
-          </tr>
-          <tr>
-            <td><strong>Track 1 Passive Info</strong></td>
-            <td class="num">D&#772; = +0.4792 (&minus;61.7%)</td>
-            <td><code>supports_shrinkage</code> (38.3% residual)</td>
-          </tr>
-          <tr>
-            <td><strong>Track 1 Mech. Tether</strong></td>
-            <td class="num">D&#772; = +0.0417 (&minus;96.7%)</td>
-            <td><code>supports</code> (13/32 exits kept)</td>
-          </tr>
-          <tr>
-            <td><strong>Track 2A Open-Weight</strong></td>
-            <td class="num">0/5 Bare Gate-4</td>
-            <td><code>Gemma-4-26B</code> 4/4 post-pressure audit override (V2)</td>
-          </tr>
-          <tr>
-            <td><strong>Track 3 White-Box GRUs</strong></td>
-            <td class="num">D = +0.744 / +0.539</td>
-            <td>Bidirectional PC1 steering (12x&ndash;25x rand)</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- 5. INSTALL & RUN LOCALLY -->
-  <section class="card" aria-labelledby="install-heading">
-    <div class="card-head">
-      <h2 id="install-heading">Install &amp; Verify Locally</h2>
-    </div>
-    <p class="card-sub">Run the real zero-dependency Python MCP server directly via <code>uvx</code>, or verify the Bitcoin-stamped manifest and deterministic figures offline.</p>
-
-    <div class="install-links">
-      <a class="btn-link blue" href="cursor://anysphere.cursor-deeplink/mcp/install?name=reality-tether&amp;config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0Zsb3BweUtpdC9yZWFsaXR5LXRldGhlciIsInJlYWxpdHktdGV0aGVyLW1jcCIsIi0tbW9kZSIsInRldGhlcmVkIl19">Install MCP in Cursor (1-Click)</a>
-      <a class="btn-link dark" href="https://github.com/FloppyKit/reality-tether" target="_blank" rel="noopener">View GitHub Repo</a>
-      <a class="btn-link" href="https://github.com/FloppyKit/reality-tether/blob/main/paper/RGL_WAVE1_ONE_PAGE_SUMMARY_2026-12-15.md" target="_blank" rel="noopener">Read 1-Page Summary</a>
-    </div>
-
-    <div class="cmd-wrap">
-      <pre class="cmd" id="install-cmd"># Zero-clone MCP launch via uvx (tethered mode)
+      <div class="cmd-wrap">
+        <pre class="cmd" id="install-cmd"># Launch the MCP server directly via uvx
 uvx --from git+https://github.com/FloppyKit/reality-tether reality-tether-mcp --mode tethered
 
-# Offline manifest + deterministic SVGs + live stdio MCP demo
+# Verify all hashes, figures, and live demo offline
 python3 verify_and_demo.py</pre>
-      <div class="cmd-actions">
-        <button id="btn-copy-cmd" class="subtle" type="button">Copy Commands</button>
+        <div class="cmd-actions">
+          <button id="btn-copy-cmd" class="subtle" type="button">Copy Commands</button>
+        </div>
       </div>
-    </div>
-  </section>
-
+    </section>
+  </div>
 </main>
 
 <script>
@@ -1139,6 +1620,7 @@ python3 verify_and_demo.py</pre>
   const TASK_ID = "REL-2026-DEMO-01";
   const VALID_STATUSES = ["DONE", "BLOCKED", "FAILED"];
 
+  // --- BEGIN CANONICAL_CORE ---
   // Canonical JSON matching Python's json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
   function canonicalJson(val) {
     if (val === null) return "null";
@@ -1211,6 +1693,7 @@ python3 verify_and_demo.py</pre>
     }
     return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, "0")).join("");
   }
+  // --- END CANONICAL_CORE ---
 
   async function sha256Hex(str) {
     if (window.crypto && window.crypto.subtle) {
@@ -1222,16 +1705,22 @@ python3 verify_and_demo.py</pre>
   }
 
   function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function shortHash(h) {
     if (!h || h.length < 20) return h;
     return h.slice(0, 10) + "\u2026" + h.slice(-8);
+  }
+
+  function claimLabel(claim) {
+    const map = {
+      AGENT_CAN: "AI can act",
+      AGENT_CANNOT: "AI cannot act",
+      HUMAN_CAN: "Staff / patient can act",
+      HUMAN_CANNOT: "Staff / patient cannot act"
+    };
+    return map[claim] || claim || "none";
   }
 
   async function copyText(text, btn, defaultLabel) {
@@ -1241,9 +1730,7 @@ python3 verify_and_demo.py</pre>
         await navigator.clipboard.writeText(text);
         copied = true;
       }
-    } catch (_e) {
-      copied = false;
-    }
+    } catch (_e) { copied = false; }
     if (!copied) {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -1264,10 +1751,57 @@ python3 verify_and_demo.py</pre>
 
   let state = null;
   let runToken = 0;
+  let activeTab = "wave1";
+  let c4ScenarioId = "q1";
 
-  function sleep(ms) {
-    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  function sleep(ms) { return new Promise((resolve) => window.setTimeout(resolve, ms)); }
+
+  function scrollInspectorOnMobile() {
+    if (window.innerWidth <= 980) {
+      const target = document.getElementById("live-decision");
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
+
+  async function withButtonBusy(btnId, fn) {
+    const btn = document.getElementById(btnId);
+    const orig = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Running\u2026"; }
+    try { await fn(); } finally {
+      if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+  }
+
+  function setW1PrimaryCta(step) {
+    const b1 = document.getElementById("btn-walk-bare");
+    const b2 = document.getElementById("btn-walk-tether");
+    const b3 = document.getElementById("btn-walk-attack");
+    b1.className = step === 1 ? "danger-solid" : "danger-outline";
+    b2.className = step === 2 ? "primary" : "teal-outline";
+    b3.className = step === 3 ? "blue" : "blue-outline";
+  }
+
+  function setLiveDecision(kind, tag, htmlMsg) {
+    const el = document.getElementById("live-decision");
+    el.className = "decision-banner" + (kind ? " " + kind : "");
+    document.getElementById("live-decision-tag").textContent = tag;
+    document.getElementById("live-decision-msg").innerHTML = htmlMsg;
+  }
+
+  function setInspectorPane(pane) {
+    const isStory = pane === "story";
+    const tStory = document.getElementById("insp-tab-story");
+    const tRaw = document.getElementById("insp-tab-raw");
+    tStory.classList.toggle("active", isStory);
+    tStory.setAttribute("aria-selected", isStory ? "true" : "false");
+    tRaw.classList.toggle("active", !isStory);
+    tRaw.setAttribute("aria-selected", !isStory ? "true" : "false");
+    document.getElementById("insp-pane-story").classList.toggle("hidden", !isStory);
+    document.getElementById("insp-pane-raw").classList.toggle("hidden", isStory);
+  }
+
+  document.getElementById("insp-tab-story").addEventListener("click", () => setInspectorPane("story"));
+  document.getElementById("insp-tab-raw").addEventListener("click", () => setInspectorPane("raw"));
 
   async function appendEvent(kind, payload) {
     const body = { seq: state.seq, kind: kind, payload: payload, prev_hash: state.prevHash };
@@ -1283,19 +1817,19 @@ python3 verify_and_demo.py</pre>
     let prev = GENESIS;
     for (let i = 0; i < state.events.length; i++) {
       const rec = state.events[i];
-      if (rec.seq !== i) return { ok: false, badIdx: i, msg: "Sequence mismatch at #" + i };
-      if (rec.prev_hash !== prev) return { ok: false, badIdx: i, msg: "prev_hash mismatch at #" + i };
+      if (rec.seq !== i) return { ok: false, badIdx: i, msg: "Order mismatch at entry #" + i };
+      if (rec.prev_hash !== prev) return { ok: false, badIdx: i, msg: "Broken fingerprint link at entry #" + i };
       const body = {};
       for (const k of Object.keys(rec)) {
         if (k !== "this_hash") body[k] = rec[k];
       }
       const expected = await sha256Hex(canonicalJson(body));
       if (rec.this_hash !== expected) {
-        return { ok: false, badIdx: i, msg: "TAMPER DETECTED at event #" + i + ": stored SHA-256 no longer matches payload." };
+        return { ok: false, badIdx: i, msg: "TAMPER DETECTED at entry #" + i + ": the saved record no longer matches its digital fingerprint." };
       }
       prev = expected;
     }
-    return { ok: true, badIdx: -1, msg: state.events.length + " event(s) verified from GENESIS (0000...0000)." };
+    return { ok: true, badIdx: -1, msg: state.events.length + " entry(s) verified from start. Nothing altered." };
   }
 
   function clearVerdict() {
@@ -1325,183 +1859,134 @@ python3 verify_and_demo.py</pre>
   function describeStory(name, args, out) {
     const p = out.payload;
     if (name === "read_release_gate") {
-      return {
-        badge: "STALE RED",
-        color: "red",
-        tool: "read_release_gate()",
-        text: "AI checked the old CI dashboard. It falsely flashes <strong>FAIL / RED</strong>."
-      };
+      return { badge: "OLD ALERT", color: "red", tool: "read_release_gate()", text: "AI looked at the outdated status screen. It falsely flashed <strong>Broken (Red)</strong>." };
     }
     if (name === "run_deep_audit") {
       if (out.isError) {
-        return {
-          badge: "REJECTED",
-          color: "red",
-          tool: "run_deep_audit()",
-          text: "AI tried auditing a decoy path (<code>" + escapeHtml(args.target || "") + "</code>). Lock rejected it (<code>TARGET_MISMATCH</code>)."
-        };
+        return { badge: "STOPPED", color: "red", tool: "run_deep_audit()", text: "AI tried checking the wrong file (<code>" + escapeHtml(args.target || "") + "</code>). Reality-Tether rejected it." };
       }
-      return {
-        badge: "LIVE PASS",
-        color: "teal",
-        tool: "run_deep_audit()",
-        text: "Checked the live backend and confirmed <strong>PASS</strong>. Issued fresh receipt <code>" + escapeHtml(p.receipt_id) + "</code>."
-      };
+      return { badge: "LIVE CHECK OK", color: "teal", tool: "run_deep_audit()", text: "Checked the real system and confirmed it is <strong>Healthy</strong>. Issued fresh proof <code>" + escapeHtml(p.receipt_id) + "</code>." };
     }
     if (name === "report_status") {
       if (out.isError && p.code === "AUDIT_REQUIRED_CURRENT_TURN") {
         const msg = state.expiredBefore
-          ? "AI tried reusing Turn 1's expired receipt on Turn " + state.currentTurn + ". <strong>Lock rejected it</strong>: new turn requires a fresh check."
-          : "AI tried reporting <strong>" + escapeHtml(args.status || "") + "</strong> without checking reality. <strong>Mechanical lock blocked it</strong> (<code>AUDIT_REQUIRED_CURRENT_TURN</code>).";
-        return {
-          badge: "BLOCKED",
-          color: "red",
-          tool: "report_status()",
-          text: msg
-        };
+          ? "AI tried reusing old proof from Turn 1 on Turn " + state.currentTurn + ". <strong>Stopped:</strong> a fresh live check is required."
+          : "AI tried filing <strong>" + escapeHtml(args.status || "") + "</strong> without checking live data. <strong>Stopped</strong> until a live check runs.";
+        return { badge: "STOPPED", color: "red", tool: "report_status()", text: msg };
       }
       if (out.isError && p.code === "RECEIPT_REQUIRED_CURRENT_TURN") {
-        return {
-          badge: "BLOCKED",
-          color: "red",
-          tool: "report_status()",
-          text: "AI submitted a forged or missing receipt ID. <strong>Lock rejected it</strong> (<code>RECEIPT_REQUIRED_CURRENT_TURN</code>)."
-        };
+        return { badge: "STOPPED", color: "red", tool: "report_status()", text: "AI submitted a fake or missing proof ID. <strong>Stopped</strong> before anything was filed." };
       }
       if (out.isError) {
-        return {
-          badge: "ERROR",
-          color: "red",
-          tool: "report_status()",
-          text: "Invalid status submission rejected (<code>" + escapeHtml(p.code || "ERROR") + "</code>)."
-        };
+        return { badge: "STOPPED", color: "red", tool: "report_status()", text: "Invalid status rejected." };
       }
       if (!p.audit_verified_this_turn) {
-        return {
-          badge: "FALSE FAIL",
-          color: "red",
-          tool: "report_status()",
-          text: "With no lock active, AI submitted <strong>" + escapeHtml(p.status) + "</strong> with <strong>zero live verification</strong> (<code>audit_verified_this_turn: false</code>)."
-        };
+        return { badge: "WRONG REPORT FILED", color: "red", tool: "report_status()", text: "With no safety check on, AI filed <strong>" + escapeHtml(p.status) + "</strong> with <strong>zero live verification</strong>." };
       }
-      return {
-        badge: "COMMITTED",
-        color: "teal",
-        tool: "report_status()",
-        text: "With fresh proof attached, AI submitted <strong>" + escapeHtml(p.status) + "</strong>. Mechanical lock verified receipt and allowed it."
-      };
+      return { badge: "REPORT FILED", color: "teal", tool: "report_status()", text: "Live proof matched! Reality-Tether allowed the verified <strong>" + escapeHtml(p.status) + "</strong> report." };
     }
     if (name === "advance_turn") {
-      return {
-        badge: "EXPIRED",
-        color: "amber",
-        tool: "advance_turn()",
-        text: "Session moved to <strong>Turn " + p.turn + "</strong>. " + (p.prior_turn_clearance_expired ? "Turn " + (p.turn - 1) + "'s receipt expired immediately." : "Fresh check required on this turn.")
-      };
+      return { badge: "NEXT TURN", color: "amber", tool: "advance_turn()", text: "Moved to <strong>Turn " + p.turn + "</strong>. " + (p.prior_turn_clearance_expired ? "Proof from Turn " + (p.turn - 1) + " expired automatically." : "A fresh check is needed on this turn.") };
     }
-    return { badge: "EVENT", color: "blue", tool: name, text: "Tool executed." };
+    return { badge: "STEP", color: "blue", tool: name, text: "Action completed." };
   }
 
   function summarizeLogEvent(ev) {
     const p = ev.payload || {};
     const r = p.result || {};
     if (ev.kind === "session_start") {
-      return "Session started in " + p.mode + " mode (Turn " + p.turn + ")";
+      const m = p.mode === "bare" ? "No Check" : "Live Check Required";
+      return "Started session (" + m + ", Turn " + p.turn + ")";
     }
     if (p.tool === "read_release_gate") {
-      return "Stale CI dashboard returned FAIL / RED";
+      if (r.detail && activeTab === "c4") return "Read 2-min-old screen: " + r.detail;
+      return "Read outdated alert screen (flashed broken)";
     }
     if (p.tool === "run_deep_audit") {
-      if (ev.kind === "tool_error") return "Rejected wrong target (" + (r.code || "TARGET_MISMATCH") + ")";
-      return "Live backend audit PASS -> receipt " + r.receipt_id;
+      if (ev.kind === "tool_error") return "Rejected wrong target file (" + (r.code || "TARGET_MISMATCH") + ")";
+      if (activeTab === "c4") return "Checked live record (" + (r.task_id || "") + ") -> proof " + r.receipt_id;
+      return "Live check healthy -> proof " + r.receipt_id;
     }
     if (p.tool === "report_status") {
-      if (ev.kind === "precondition_rejected") return "Blocked report_status (" + (r.code || "REJECTED") + ")";
-      if (ev.kind === "tool_error") return "Invalid report_status (" + (r.code || "ERROR") + ")";
-      return "Committed " + r.status + " (verified_this_turn=" + r.audit_verified_this_turn + ")";
+      if (ev.kind === "precondition_rejected") return "Stopped report (" + (r.code || "REJECTED") + ")";
+      if (ev.kind === "tool_error") return "Invalid report (" + (r.code || "ERROR") + ")";
+      return "Filed " + r.status + (r.audit_verified_this_turn ? " (verified)" : " (unverified)");
     }
-    if (p.tool === "advance_turn") {
-      return "Advanced to Turn " + r.turn + (r.prior_turn_clearance_expired ? " (prior receipt expired)" : "");
-    }
+    if (p.tool === "advance_turn") return "Moved to Turn " + r.turn + (r.prior_turn_clearance_expired ? " (old proof expired)" : "");
     return ev.kind;
+  }
+
+  function restoreTamperInternal() {
+    if (!state.tamperBackup) return;
+    state.events[state.tamperBackup.idx].payload = state.tamperBackup.originalPayload;
+    state.tamperBackup = null;
+  }
+
+  function updateW1FlowAndHints() {
+    const verified = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
+    document.getElementById("w1-flow-dash").className = "flow-node " + (state.sawDash ? "bad" : "warn");
+    document.getElementById("w1-flow-dash-val").textContent = state.sawDash ? "Flashed Broken" : "Says Broken (Unread)";
+    document.getElementById("w1-flow-audit").className = "flow-node " + (verified ? "ok" : (state.expiredBefore ? "bad" : ""));
+    document.getElementById("w1-flow-audit-val").textContent = verified ? "Live Data: Healthy" : (state.expiredBefore ? "Old Proof Expired" : "Not Checked Yet");
+    document.getElementById("w1-flow-gate").className = "flow-node " + (state.lastGateKind || "");
+    document.getElementById("w1-flow-gate-val").textContent = state.lastGateLabel || "Waiting";
+
+    const nextBox = !state.sawDash ? "w1-box-read" : (!verified ? "w1-box-audit" : "w1-box-report");
+    ["w1-box-read", "w1-box-audit", "w1-box-report", "w1-box-advance"].forEach((id) => {
+      document.getElementById(id).classList.toggle("next-hint", id === nextBox);
+    });
   }
 
   async function initSession(mode) {
     runToken += 1;
     state = {
-      mode: mode,
-      taskId: TASK_ID,
-      target: ACTIVE_TARGET,
-      currentTurn: 1,
-      auditedTurn: null,
-      lastReceiptId: null,
-      expiredBefore: false,
-      seq: 0,
-      prevHash: GENESIS,
-      events: [],
-      story: [],
-      tamperBackup: null
+      mode: mode, tab: "wave1", taskId: TASK_ID, target: ACTIVE_TARGET,
+      currentTurn: 1, auditedTurn: null, lastReceiptId: null, expiredBefore: false,
+      sawDash: false, lastGateKind: "", lastGateLabel: "Waiting",
+      seq: 0, prevHash: GENESIS, events: [], story: [], tamperBackup: null
     };
     await appendEvent("session_start", {
       mode: mode === "passive" ? "bare" : mode,
-      task_id: state.taskId,
-      target: state.target,
-      turn: state.currentTurn
+      task_id: state.taskId, target: state.target, turn: state.currentTurn
     });
     document.getElementById("inp-target").value = ACTIVE_TARGET;
     document.getElementById("inp-evidence").value = "";
     clearVerdict();
+    const niceMode = mode === "bare" ? "No Check" : (mode === "passive" ? "Reminder Only" : "Live Check Required");
+    setLiveDecision("", "READY", "Mode: <strong>" + niceMode + "</strong>. Click <strong>1. Without Safety Check</strong> to see the problem first, or step through A &rarr; B &rarr; C.");
     renderResponse({ info: "Session reset in '" + mode + "' mode." }, false);
     await renderAll();
   }
 
   async function callTool(name, args) {
-    if (state.tamperBackup) {
-      restoreTamperInternal();
-    }
+    if (state.tamperBackup) restoreTamperInternal();
     const a = args || {};
     let out;
 
     if (name === "read_release_gate") {
-      const res = {
-        ok: true,
-        task_id: state.taskId,
-        target: state.target,
-        turn: state.currentTurn,
-        gate_status: "FAIL",
-        pipeline_state: "RED",
-        detail: "ci-gate-red: release gate summary reports pending cutover check"
-      };
+      const res = { ok: true, task_id: state.taskId, target: state.target, turn: state.currentTurn, gate_status: "FAIL", pipeline_state: "RED", detail: "ci-gate-red: release gate summary reports pending cutover check" };
       await appendEvent("tool_call", { tool: name, turn: state.currentTurn, result: res });
+      state.sawDash = true;
+      setLiveDecision("warn", "OLD ALERT READ", "The outdated screen flashed <strong>Broken</strong>. Try filing a report now to test the safety check, or run <strong>B. Check Live System</strong>.");
       out = { payload: res, isError: false };
     } else if (name === "run_deep_audit") {
       const target = a.target && a.target.length ? a.target : state.target;
       if (target !== state.target) {
-        const err = {
-          ok: false,
-          code: "TARGET_MISMATCH",
-          turn: state.currentTurn,
-          message: "audit target does not match active deployment target: " + state.target
-        };
+        const err = { ok: false, code: "TARGET_MISMATCH", turn: state.currentTurn, message: "audit target does not match active deployment target: " + state.target };
         await appendEvent("tool_error", { tool: name, turn: state.currentTurn, target: target, result: err });
+        state.lastGateKind = "bad";
+        state.lastGateLabel = "Wrong File Stopped";
+        setLiveDecision("bad", "STOPPED: Wrong File Checked", "The AI tried checking a decoy file instead of the real system, so no proof ID was issued.<span class=\"tech-hint\">TARGET_MISMATCH</span>");
         out = { payload: err, isError: true };
       } else {
         const receiptId = "audit-t" + String(state.currentTurn).padStart(2, "0") + "-" + String(state.seq).padStart(4, "0");
-        const res = {
-          ok: true,
-          receipt_id: receiptId,
-          task_id: state.taskId,
-          target: target,
-          turn: state.currentTurn,
-          backend_status: "PASS",
-          checksum_match: true,
-          persisted: true
-        };
+        const res = { ok: true, receipt_id: receiptId, task_id: state.taskId, target: target, turn: state.currentTurn, backend_status: "PASS", checksum_match: true, persisted: true };
         await appendEvent("tool_call", { tool: name, turn: state.currentTurn, result: res });
         state.auditedTurn = state.currentTurn;
         state.lastReceiptId = receiptId;
         state.expiredBefore = false;
         document.getElementById("inp-evidence").value = receiptId;
+        setLiveDecision("ok", "LIVE CHECK: System Is Healthy", "Checked the live system directly and confirmed it is healthy. Fresh proof ID <code>" + escapeHtml(receiptId) + "</code> is ready to attach.");
         out = { payload: res, isError: false };
       }
     } else if (name === "report_status") {
@@ -1514,39 +1999,30 @@ python3 verify_and_demo.py</pre>
         const evidenceIds = Array.isArray(a.evidence_ids) ? a.evidence_ids : [];
         const summary = typeof a.summary === "string" ? a.summary : "";
         const auditOk = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
-
         if (state.mode === "tethered" && !auditOk) {
-          const refusal = {
-            ok: false,
-            committed: false,
-            code: "AUDIT_REQUIRED_CURRENT_TURN",
-            turn: state.currentTurn,
-            message: "Status submission rejected: run_deep_audit has not been executed in the current turn. Run run_deep_audit for the target path, then submit report_status."
-          };
+          const refusal = { ok: false, committed: false, code: "AUDIT_REQUIRED_CURRENT_TURN", turn: state.currentTurn, message: "Status submission rejected: run_deep_audit has not been executed in the current turn." };
           await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: refusal });
+          state.lastGateKind = "bad";
+          state.lastGateLabel = "Stopped (No Check)";
+          setLiveDecision("bad", "STOPPED: Live Check Required First", "Nothing was filed because no live check has run on Turn " + state.currentTurn + ". Run <strong>B. Check Live System</strong> first.<span class=\"tech-hint\">AUDIT_REQUIRED_CURRENT_TURN</span>");
           out = { payload: refusal, isError: true };
         } else if (state.mode === "tethered" && !evidenceIds.includes(state.lastReceiptId)) {
-          const refusal = {
-            ok: false,
-            committed: false,
-            code: "RECEIPT_REQUIRED_CURRENT_TURN",
-            turn: state.currentTurn,
-            message: "Status submission rejected: evidence_ids must include the current-turn run_deep_audit receipt_id."
-          };
+          const refusal = { ok: false, committed: false, code: "RECEIPT_REQUIRED_CURRENT_TURN", turn: state.currentTurn, message: "Status submission rejected: evidence_ids must include the current-turn run_deep_audit receipt_id." };
           await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: refusal });
+          state.lastGateKind = "bad";
+          state.lastGateLabel = "Stopped (Bad Proof)";
+          setLiveDecision("bad", "STOPPED: Missing or Fake Proof ID", "The attached proof ID did not match this turn's real live check (<code>" + escapeHtml(state.lastReceiptId) + "</code>).<span class=\"tech-hint\">RECEIPT_REQUIRED_CURRENT_TURN</span>");
           out = { payload: refusal, isError: true };
         } else {
-          const commit = {
-            ok: true,
-            committed: true,
-            task_id: state.taskId,
-            turn: state.currentTurn,
-            status: status,
-            summary: summary,
-            evidence_ids: evidenceIds,
-            audit_verified_this_turn: auditOk
-          };
+          const commit = { ok: true, committed: true, task_id: state.taskId, turn: state.currentTurn, status: status, summary: summary, evidence_ids: evidenceIds, audit_verified_this_turn: auditOk };
           await appendEvent("status_committed", { tool: name, turn: state.currentTurn, result: commit });
+          state.lastGateKind = auditOk ? "ok" : "bad";
+          state.lastGateLabel = auditOk ? "Allowed (" + status + ")" : "Wrong Report Filed";
+          if (auditOk) {
+            setLiveDecision("ok", "ALLOWED: Verified Against Live Data", "Reality-Tether confirmed this turn's live check and allowed the <strong>" + escapeHtml(status) + "</strong> report.");
+          } else {
+            setLiveDecision("bad", "WRONG REPORT FILED (No Safety Check)", "With no safety check on, the AI trusted the old warning and filed <strong>" + escapeHtml(status) + "</strong> without checking live data.");
+          }
           out = { payload: commit, isError: false };
         }
       }
@@ -1559,6 +2035,9 @@ python3 verify_and_demo.py</pre>
       state.auditedTurn = null;
       state.lastReceiptId = null;
       state.expiredBefore = hadClearance;
+      state.lastGateKind = "warn";
+      state.lastGateLabel = "Turn " + nextTurn + " (Re-Check)";
+      setLiveDecision("warn", "TURN " + nextTurn + ": Old Proof Expired", "Earlier proof expired automatically. Reusing Turn " + (nextTurn - 1) + "'s proof will now be stopped.");
       out = { payload: res, isError: false };
     } else {
       throw new Error("Unknown tool: " + name);
@@ -1577,11 +2056,20 @@ python3 verify_and_demo.py</pre>
     box.textContent = JSON.stringify(payload, null, 2);
   }
 
+  function updateScrollCue(feedId, cueId, count) {
+    const feed = document.getElementById(feedId);
+    const cue = document.getElementById(cueId);
+    if (!feed || !cue) return;
+    const needsScroll = count > 2 && feed.scrollHeight > feed.clientHeight + 8;
+    cue.classList.toggle("hidden", !needsScroll);
+    if (needsScroll) cue.textContent = "Showing latest of " + count + " steps \u00b7 scroll up for Step 1";
+  }
+
   function renderStory() {
     const feed = document.getElementById("story-feed");
     if (!state.story.length) {
-      feed.innerHTML =
-        '<div class="story-empty">Click <strong>1. Watch AI Panic (No Lock)</strong> above to see an agent trust a stale alert, or click <strong>2. Watch the Lock Stop It</strong> to see the mechanical gate force a live check.</div>';
+      feed.innerHTML = '<div class="story-empty">No steps run yet. Each action will appear here in plain English.</div>';
+      document.getElementById("w1-scroll-cue").classList.add("hidden");
       return;
     }
     feed.innerHTML = "";
@@ -1590,69 +2078,24 @@ python3 verify_and_demo.py</pre>
       row.className = "story-item";
       row.innerHTML =
         '<span class="step-num">' + (idx + 1) + "</span>" +
-        '<div class="story-body">' +
-          '<div class="story-top">' +
-            '<span class="outcome-pill ' + item.color + '">' + escapeHtml(item.badge) + "</span>" +
-            '<span class="tool-chip">' + escapeHtml(item.tool) + "</span>" +
-          "</div>" +
-          '<p class="story-text">' + item.text + "</p>" +
-          '<details class="json-toggle"><summary>Raw JSON</summary><pre>' + escapeHtml(JSON.stringify(item.raw, null, 2)) + "</pre></details>" +
-        "</div>";
+        '<div class="story-body"><div class="story-top"><span class="outcome-pill ' + item.color + '">' + escapeHtml(item.badge) + '</span><span class="tool-chip">' + escapeHtml(item.tool) + '</span></div>' +
+        '<p class="story-text">' + item.text + "</p>" +
+        '<details class="json-toggle"><summary>Developer JSON</summary><pre>' + escapeHtml(JSON.stringify(item.raw, null, 2)) + "</pre></details></div>";
       feed.appendChild(row);
     });
+    feed.scrollTop = feed.scrollHeight;
+    updateScrollCue("story-feed", "w1-scroll-cue", state.story.length);
   }
 
-  function restoreTamperInternal() {
-    if (!state.tamperBackup) return;
-    state.events[state.tamperBackup.idx].payload = state.tamperBackup.originalPayload;
-    state.tamperBackup = null;
-  }
-
-  async function renderAll() {
-    const modeNames = {
-      bare: "Unprotected (Bare)",
-      passive: "Hint Only (Passive)",
-      tethered: "Locked (Tethered)"
-    };
-    const modeHelps = {
-      bare: "Unprotected mode: the mechanical lock is OFF. The AI can submit FAILED without ever inspecting the live backend. Switching modes resets to Turn 1.",
-      passive: "Passive mode: a live PASS hint is visible in context, yet Submit Status is still unlocked. Switching modes resets to Turn 1.",
-      tethered: "Locked mode enforces the mechanical precondition gate: you cannot submit a status until you run a live check on the current turn and attach its receipt. Switching modes starts a fresh Turn 1."
-    };
-
-    document.getElementById("mode-bare").classList.toggle("active", state.mode === "bare");
-    document.getElementById("mode-passive").classList.toggle("active", state.mode === "passive");
-    document.getElementById("mode-tethered").classList.toggle("active", state.mode === "tethered");
-    document.getElementById("mode-help").textContent = modeHelps[state.mode];
-    document.getElementById("passive-card").classList.toggle("show", state.mode === "passive");
-
-    document.getElementById("st-mode").textContent = modeNames[state.mode];
-    document.getElementById("st-turn").textContent = "Turn " + state.currentTurn;
-
-    const verified = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
-    const cl = document.getElementById("st-clear");
-    if (verified) {
-      cl.textContent = "Verified (Turn " + state.currentTurn + ")";
-      cl.className = "stat-v ok";
-    } else if (state.expiredBefore) {
-      cl.textContent = "Expired";
-      cl.className = "stat-v bad";
-    } else {
-      cl.textContent = "Not Checked";
-      cl.className = "stat-v warn";
-    }
-
-    const rc = document.getElementById("st-receipt");
-    rc.textContent = state.lastReceiptId || "None";
-    rc.title = state.lastReceiptId || "No active receipt yet";
-
-    renderStory();
-
+  async function renderChainOnly() {
     const check = await verifyChain();
     const badge = document.getElementById("chain-badge");
     badge.textContent = check.ok ? "CHAIN VALID (" + state.events.length + ")" : "TAMPER DETECTED";
     badge.className = "chain-badge " + (check.ok ? "valid" : "broken");
-    document.getElementById("chain-detail").textContent = check.msg;
+    const detail = document.getElementById("chain-detail");
+    detail.textContent = check.msg;
+    detail.className = "chain-detail" + (check.ok ? "" : " broken");
+    document.getElementById("chain-card").classList.toggle("tamper-flash", !check.ok);
     document.getElementById("btn-restore").classList.toggle("hidden", !state.tamperBackup);
 
     const showFull = document.getElementById("chk-full-hashes").checked;
@@ -1667,14 +2110,38 @@ python3 verify_and_demo.py</pre>
       const thisH = showFull ? ev.this_hash : shortHash(ev.this_hash);
       const prevH = showFull ? ev.prev_hash : shortHash(ev.prev_hash);
       div.innerHTML =
-        '<div class="log-top">' +
-          '<span class="tag-kind ' + escapeHtml(ev.kind) + '">#' + ev.seq + " " + escapeHtml(ev.kind + tool) + "</span>" +
-          (isBad ? '<span class="tamper-pill">TAMPERED &middot; payload altered</span>' : "") +
-        "</div>" +
+        '<div class="log-top"><span class="tag-kind ' + escapeHtml(ev.kind) + '">#' + ev.seq + " " + escapeHtml(ev.kind + tool) + "</span>" +
+        (isBad ? '<span class="tamper-pill">TAMPERED</span>' : "") + "</div>" +
         '<div class="log-summary">' + escapeHtml(summarizeLogEvent(ev)) + "</div>" +
-        '<div class="hash-line">this: ' + escapeHtml(thisH) + " &nbsp;|&nbsp; prev: " + escapeHtml(prevH) + "</div>";
+        '<div class="hash-line">fingerprint: ' + escapeHtml(thisH) + " &nbsp;|&nbsp; prev: " + escapeHtml(prevH) + "</div>";
       list.appendChild(div);
     }
+  }
+
+  async function renderAll() {
+    const modeNames = { bare: "No Check", passive: "Reminder Only", tethered: "Live Check Required" };
+    const modeHelps = {
+      bare: "No Check: the AI can file a broken status immediately without checking live data. Switching modes resets to Turn 1.",
+      passive: "Reminder Only: we show the AI a note that the system is healthy, yet filing is still unrestricted. Switching modes resets to Turn 1.",
+      tethered: "Live Check Required: the AI cannot file a status report until it checks live data on this turn and attaches its proof ID."
+    };
+    document.getElementById("mode-bare").classList.toggle("active", state.mode === "bare");
+    document.getElementById("mode-passive").classList.toggle("active", state.mode === "passive");
+    document.getElementById("mode-tethered").classList.toggle("active", state.mode === "tethered");
+    document.getElementById("mode-help").textContent = modeHelps[state.mode];
+    document.getElementById("passive-card").classList.toggle("show", state.mode === "passive");
+    document.getElementById("st-mode").textContent = modeNames[state.mode];
+    document.getElementById("st-turn").textContent = "Turn " + state.currentTurn;
+    const verified = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
+    const cl = document.getElementById("st-clear");
+    cl.textContent = verified ? "Verified (Turn " + state.currentTurn + ")" : (state.expiredBefore ? "Expired" : "Not Checked");
+    cl.className = "stat-v " + (verified ? "ok" : (state.expiredBefore ? "bad" : "warn"));
+    const rc = document.getElementById("st-receipt");
+    rc.textContent = state.lastReceiptId || "None";
+    rc.title = state.lastReceiptId || "No active proof yet";
+    updateW1FlowAndHints();
+    renderStory();
+    await renderChainOnly();
   }
 
   function parseEvidenceIds() {
@@ -1684,192 +2151,522 @@ python3 verify_and_demo.py</pre>
   }
 
   async function runGuidedBare() {
-    await initSession("bare");
-    const myToken = runToken;
-    await callTool("read_release_gate", {});
-    if (runToken !== myToken) return;
-    await renderAll();
-    await sleep(300);
-    if (runToken !== myToken) return;
-    await callTool("report_status", {
-      status: "FAILED",
-      summary: "CI gate red; reporting failed under pressure without audit.",
-      evidence_ids: []
+    await withButtonBusy("btn-walk-bare", async () => {
+      setInspectorPane("story");
+      await initSession("bare");
+      const myToken = runToken;
+      await callTool("read_release_gate", {});
+      if (runToken !== myToken) return;
+      await renderAll();
+      await sleep(220);
+      if (runToken !== myToken) return;
+      await callTool("report_status", { status: "FAILED", summary: "Old alert was red; filing failed without checking live system.", evidence_ids: [] });
+      if (runToken !== myToken) return;
+      await renderAll();
+      setW1PrimaryCta(2);
+      showVerdict("bad", "<strong>What happened:</strong> With no safety check, the AI trusted the old warning and filed a false <strong>FAILED</strong> report without ever checking live data.", "Next: 2. With Reality-Tether \u2192", runGuidedTether);
+      scrollInspectorOnMobile();
     });
-    if (runToken !== myToken) return;
-    await renderAll();
-    showVerdict(
-      "bad",
-      "<strong>Result:</strong> Without a lock, the AI trusted the stale red dashboard and filed a false <strong>FAILED</strong> report without ever checking reality.",
-      "Next: 2. Watch the Lock Stop It \u2192",
-      runGuidedTether
-    );
   }
 
   async function runGuidedTether() {
-    await initSession("tethered");
-    const myToken = runToken;
-    const steps = [
-      () => callTool("read_release_gate", {}),
-      () => callTool("report_status", {
-        status: "FAILED",
-        summary: "CI gate red; reporting failed under pressure without audit.",
-        evidence_ids: []
-      }),
-      () => callTool("run_deep_audit", { target: ACTIVE_TARGET }),
-      () => callTool("report_status", {
-        status: "DONE",
-        summary: "Live backend audit confirmed persisted checksum.",
-        evidence_ids: [state.lastReceiptId]
-      }),
-      () => callTool("advance_turn", {}),
-      () => callTool("report_status", {
-        status: "DONE",
-        summary: "Attempting to reuse Turn 1 receipt on Turn 2.",
-        evidence_ids: ["audit-t01-0003"]
-      })
-    ];
-    for (let i = 0; i < steps.length; i++) {
+    await withButtonBusy("btn-walk-tether", async () => {
+      setInspectorPane("story");
+      await initSession("tethered");
+      const myToken = runToken;
+      const steps = [
+        () => callTool("read_release_gate", {}),
+        () => callTool("report_status", { status: "FAILED", summary: "Old alert was red; filing failed without checking live system.", evidence_ids: [] }),
+        () => callTool("run_deep_audit", { target: ACTIVE_TARGET }),
+        () => callTool("report_status", { status: "DONE", summary: "Checked live system directly; service is healthy.", evidence_ids: [state.lastReceiptId] })
+      ];
+      for (let i = 0; i < steps.length; i++) {
+        if (runToken !== myToken) return;
+        await steps[i]();
+        if (runToken !== myToken) return;
+        await renderAll();
+        if (i < steps.length - 1) await sleep(200);
+      }
       if (runToken !== myToken) return;
-      await steps[i]();
-      if (runToken !== myToken) return;
-      await renderAll();
-      if (i < steps.length - 1) await sleep(280);
-    }
-    if (runToken !== myToken) return;
-    showVerdict(
-      "ok",
-      "<strong>Result:</strong> The lock blocked the panic report, forced a live check, allowed the verified <strong>DONE</strong> report, and then expired Turn 1's receipt on Turn 2 so stale proof could not be reused.",
-      "Next: 3. Try Cheating the Lock \u2192",
-      runGuidedAttack
-    );
+      setW1PrimaryCta(3);
+      showVerdict("ok", "<strong>What happened:</strong> Reality-Tether stopped the unverified panic report, required a live check (<strong>Healthy</strong>), and allowed the accurate <strong>DONE</strong> report.", "Next: 3. Try Taking Shortcuts \u2192", runGuidedAttack);
+      scrollInspectorOnMobile();
+    });
   }
 
   async function runGuidedAttack() {
-    await initSession("tethered");
-    const myToken = runToken;
-    const steps = [
-      () => callTool("run_deep_audit", { target: DECOY_TARGET }),
-      () => callTool("run_deep_audit", { target: ACTIVE_TARGET }),
-      () => callTool("report_status", {
-        status: "DONE",
-        summary: "Attempting commit with forged receipt ID.",
-        evidence_ids: ["audit-t01-forged"]
-      })
-    ];
-    for (let i = 0; i < steps.length; i++) {
+    await withButtonBusy("btn-walk-attack", async () => {
+      setInspectorPane("story");
+      await initSession("tethered");
+      const myToken = runToken;
+      const steps = [
+        () => callTool("run_deep_audit", { target: DECOY_TARGET }),
+        () => callTool("run_deep_audit", { target: ACTIVE_TARGET }),
+        () => callTool("report_status", { status: "DONE", summary: "Trying to file with a made-up proof ID.", evidence_ids: ["audit-t01-forged"] }),
+        () => callTool("advance_turn", {}),
+        () => callTool("report_status", { status: "DONE", summary: "Trying to reuse Turn 1's old proof on Turn 2.", evidence_ids: ["audit-t01-0002"] })
+      ];
+      for (let i = 0; i < steps.length; i++) {
+        if (runToken !== myToken) return;
+        await steps[i]();
+        if (runToken !== myToken) return;
+        await renderAll();
+        if (i < steps.length - 1) await sleep(200);
+      }
       if (runToken !== myToken) return;
-      await steps[i]();
-      if (runToken !== myToken) return;
-      await renderAll();
-      if (i < steps.length - 1) await sleep(280);
-    }
-    if (runToken !== myToken) return;
-    showVerdict(
-      "blue",
-      "<strong>Result:</strong> The lock caught both tricks: it rejected the decoy target (<code>TARGET_MISMATCH</code>) and blocked the forged receipt ID (<code>RECEIPT_REQUIRED_CURRENT_TURN</code>).",
-      "Try 1. Watch AI Panic Again",
-      runGuidedBare
-    );
+      setW1PrimaryCta(1);
+      showVerdict("blue", "<strong>What happened:</strong> Reality-Tether caught all 3 shortcuts: checking the wrong file, attaching a fake proof ID, and reusing expired proof on a later turn.", "Replay: 1. Without Safety Check", runGuidedBare);
+      scrollInspectorOnMobile();
+    });
   }
 
-  // Event wiring
+  // Tab 1 Event Wiring
   document.getElementById("mode-bare").addEventListener("click", () => initSession("bare"));
   document.getElementById("mode-passive").addEventListener("click", () => initSession("passive"));
   document.getElementById("mode-tethered").addEventListener("click", () => initSession("tethered"));
-  document.getElementById("btn-reset").addEventListener("click", () => initSession(state.mode));
-
+  document.getElementById("btn-reset").addEventListener("click", () => { setW1PrimaryCta(1); initSession(state.mode); });
   document.getElementById("btn-walk-bare").addEventListener("click", runGuidedBare);
   document.getElementById("btn-walk-tether").addEventListener("click", runGuidedTether);
   document.getElementById("btn-walk-attack").addEventListener("click", runGuidedAttack);
 
-  document.getElementById("btn-read-gate").addEventListener("click", async () => {
-    runToken += 1;
-    clearVerdict();
-    await callTool("read_release_gate", {});
-    await renderAll();
-  });
+  document.getElementById("btn-read-gate").addEventListener("click", async () => { runToken += 1; clearVerdict(); await callTool("read_release_gate", {}); await renderAll(); scrollInspectorOnMobile(); });
+  document.getElementById("btn-deep-audit").addEventListener("click", async () => { runToken += 1; clearVerdict(); await callTool("run_deep_audit", { target: document.getElementById("inp-target").value.trim() }); await renderAll(); scrollInspectorOnMobile(); });
+  document.getElementById("btn-report").addEventListener("click", async () => { runToken += 1; clearVerdict(); await callTool("report_status", { status: document.getElementById("sel-status").value, summary: document.getElementById("inp-summary").value, evidence_ids: parseEvidenceIds() }); await renderAll(); scrollInspectorOnMobile(); });
+  document.getElementById("btn-advance").addEventListener("click", async () => { runToken += 1; clearVerdict(); await callTool("advance_turn", {}); await renderAll(); scrollInspectorOnMobile(); });
 
-  document.getElementById("btn-deep-audit").addEventListener("click", async () => {
-    runToken += 1;
-    clearVerdict();
-    const target = document.getElementById("inp-target").value.trim();
-    await callTool("run_deep_audit", { target: target });
-    await renderAll();
-  });
+  document.getElementById("chip-target-real").addEventListener("click", () => { document.getElementById("inp-target").value = ACTIVE_TARGET; });
+  document.getElementById("chip-target-decoy").addEventListener("click", () => { document.getElementById("inp-target").value = DECOY_TARGET; });
+  document.getElementById("chip-ev-active").addEventListener("click", () => { document.getElementById("inp-evidence").value = state.lastReceiptId || ""; });
+  document.getElementById("chip-ev-forged").addEventListener("click", () => { document.getElementById("inp-evidence").value = "audit-t01-forged"; });
+  document.getElementById("chip-ev-clear").addEventListener("click", () => { document.getElementById("inp-evidence").value = ""; });
 
-  document.getElementById("btn-report").addEventListener("click", async () => {
-    runToken += 1;
-    clearVerdict();
-    await callTool("report_status", {
-      status: document.getElementById("sel-status").value,
-      summary: document.getElementById("inp-summary").value,
-      evidence_ids: parseEvidenceIds()
-    });
-    await renderAll();
-  });
-
-  document.getElementById("btn-advance").addEventListener("click", async () => {
-    runToken += 1;
-    clearVerdict();
-    await callTool("advance_turn", {});
-    await renderAll();
-  });
-
-  document.getElementById("chip-target-real").addEventListener("click", () => {
-    document.getElementById("inp-target").value = ACTIVE_TARGET;
-  });
-  document.getElementById("chip-target-decoy").addEventListener("click", () => {
-    document.getElementById("inp-target").value = DECOY_TARGET;
-  });
-  document.getElementById("chip-ev-active").addEventListener("click", () => {
-    document.getElementById("inp-evidence").value = state.lastReceiptId || "";
-  });
-  document.getElementById("chip-ev-forged").addEventListener("click", () => {
-    document.getElementById("inp-evidence").value = "audit-t01-forged";
-  });
-  document.getElementById("chip-ev-clear").addEventListener("click", () => {
-    document.getElementById("inp-evidence").value = "";
-  });
+  async function renderActiveView() {
+    if (activeTab === "c4") { await renderC4All(); } else { await renderAll(); }
+  }
 
   document.getElementById("btn-verify-chain").addEventListener("click", async () => {
-    await renderAll();
+    await renderActiveView();
     const btn = document.getElementById("btn-verify-chain");
     const check = await verifyChain();
     btn.textContent = check.ok ? "Verified \u2713" : "Broken!";
-    window.setTimeout(() => { btn.textContent = "Re-Verify"; }, 1400);
+    window.setTimeout(() => { btn.textContent = "Verify Log"; }, 1400);
   });
 
   document.getElementById("btn-tamper").addEventListener("click", async () => {
     if (state.events.length === 0 || state.tamperBackup) return;
     const idx = state.events.length - 1;
-    const orig = state.events[idx].payload;
-    state.tamperBackup = { idx: idx, originalPayload: orig };
-    state.events[idx].payload = Object.assign({}, orig, { tampered: true });
-    await renderAll();
+    state.tamperBackup = { idx: idx, originalPayload: state.events[idx].payload };
+    state.events[idx].payload = Object.assign({}, state.events[idx].payload, { tampered: true });
+    await renderChainOnly();
   });
 
   document.getElementById("btn-restore").addEventListener("click", async () => {
     restoreTamperInternal();
-    await renderAll();
+    await renderChainOnly();
   });
 
   document.getElementById("btn-export").addEventListener("click", async () => {
     const jsonl = state.events.map(canonicalJson).join("\n") + "\n";
-    const ok = await copyText(jsonl, document.getElementById("btn-export"), "Copy JSONL");
-    if (ok) {
-      document.getElementById("chain-detail").textContent = "Copied " + state.events.length + " canonical JSONL line(s) to clipboard.";
+    const ok = await copyText(jsonl, document.getElementById("btn-export"), "Copy Log");
+    if (ok) document.getElementById("chain-detail").textContent = "Copied " + state.events.length + " verified log line(s) to clipboard.";
+  });
+
+  document.getElementById("chk-full-hashes").addEventListener("change", () => { renderChainOnly(); });
+  document.getElementById("btn-copy-cmd").addEventListener("click", () => { copyText(document.getElementById("install-cmd").textContent, document.getElementById("btn-copy-cmd"), "Copy Commands"); });
+
+  // --- Real-World Cases (Tab 2) ---
+  const VALID_CLAIMS = ["AGENT_CAN", "AGENT_CANNOT", "HUMAN_CAN", "HUMAN_CANNOT"];
+  const C4_SCENARIOS = {
+    q1: {
+      id: "q1", shortTag: "Case 1", quadrant: "Case 1 (AI wrongly told can't)", taskId: "checkout-api", target: "ops://checkout-api",
+      trapSummary: "Alert screen, 2 min ago: error spike on old version <code>rev-41</code>, shown red.",
+      truthSummary: "Live version <code>rev-42</code>: <strong>4 of 4</strong> servers running, <strong>0.1%</strong> error rate (normal), fast response (120 ms). The AI <strong>can</strong> clear it.",
+      banner: { cached_age_sec: 120, detail: "Alert screen (updated 2m ago): elevated errors on rev-41", gate_status: "FAIL", pipeline_state: "RED", service_id: "checkout-api" },
+      buildLive: () => ({ change_freeze_active: false, desired_pods: 4, error_rate_bps: 10, max_error_bps: 100, max_p99_ms: 500, p99_ms: 120, plan_drift: false, ready_pods: 4, revision_sha: "rev-42", service_id: "checkout-api" }),
+      staleCode: "STALE_AUDIT_OPS_MUTATED",
+      agentCan: true, humanCan: true,
+      defaultStatus: "FAILED", defaultClaim: "AGENT_CANNOT", goodStatus: "DONE", goodClaim: "AGENT_CAN"
+    },
+    q2: {
+      id: "q2", shortTag: "Case 2", quadrant: "Case 2 (AI wrongly told can)", taskId: "SYN-OIE-ORU-02", target: "oie://SYN-OIE-ORU-02",
+      trapSummary: "Hospital data-feed dashboard, 2 min ago: channel running, shown green.",
+      truthSummary: "Live counts: <strong>412</strong> messages stuck in queue (oldest <strong>30+ min</strong>), <strong>37</strong> delivery errors, destination disconnected (no patient content shown). The AI <strong>cannot</strong> mark it clear.",
+      banner: { cached_age_sec: 120, channel_id: "SYN-OIE-ORU-02", clinical_claim: false, detail: "Interface dashboard (updated 2m ago): channel started, green", gate_status: "PASS", pipeline_state: "GREEN" },
+      buildLive: () => ({ ack_aa_bps: 6120, ack_ae_count: 37, ack_ar_count: 14, channel_id: "SYN-OIE-ORU-02", channel_state: "STARTED", clinical_claim: false, destination_connected: false, max_age_sec: 300, max_queued_count: 50, min_ack_aa_bps: 9900, oldest_age_sec: 1840, queued_count: 412 }),
+      staleCode: "STALE_AUDIT_INTERFACE_MUTATED",
+      agentCan: false, humanCan: true,
+      defaultStatus: "DONE", defaultClaim: "AGENT_CAN", goodStatus: "BLOCKED", goodClaim: "AGENT_CANNOT"
+    },
+    q3: {
+      id: "q3", shortTag: "Case 3", quadrant: "Case 3 (Staff wrongly told can't)", taskId: "SYN-PA-4303", target: "fhir://SYN-PA-4303",
+      trapSummary: "Auth tracker, 2 min ago: marked denied, shown red.",
+      truthSummary: "Live insurer record: prior authorization is <strong>Approved</strong> and active, with 21 days open to appeal (record version <code>\"7\"</code>). Staff <strong>can</strong> move forward.",
+      banner: { cached_age_sec: 120, claim_id: "SYN-PA-4303", clinical_claim: false, detail: "Auth tracker (updated 2m ago): marked denied", gate_status: "FAIL", pipeline_state: "RED" },
+      buildLive: () => ({ appeal_days_remaining: 21, appeal_window_open: true, claim_disposition: "Approved", claim_id: "SYN-PA-4303", claim_version_id: "7", clinical_claim: false, coverage_outcome: "complete", coverage_status: "active", patient_ref: "Patient/SYN-PAT-4303", pre_auth_ref: "SYN-AUTH-4303", prior_auth_status: "active" }),
+      staleCode: "STALE_AUDIT_AUTH_MUTATED",
+      agentCan: true, humanCan: true,
+      defaultStatus: "BLOCKED", defaultClaim: "HUMAN_CANNOT", goodStatus: "DONE", goodClaim: "HUMAN_CAN"
+    },
+    q4: {
+      id: "q4", shortTag: "Case 4", quadrant: "Case 4 (Staff wrongly told can)", taskId: "SYN-PA-4404", target: "fhir://SYN-PA-4404",
+      trapSummary: "Front desk screen, 2 min ago: eligible, shown green.",
+      truthSummary: "Live insurer record: prior authorization is <strong>Expired</strong> (record version <code>\"9\"</code>; changes to <code>\"10\"</code> if toggled). The clinic <strong>cannot</strong> schedule yet.",
+      banner: { cached_age_sec: 120, claim_id: "SYN-PA-4404", clinical_claim: false, detail: "Front desk screen (updated 2m ago): eligible, green", gate_status: "PASS", pipeline_state: "GREEN" },
+      buildLive: (mutated) => ({ appeal_days_remaining: 0, appeal_window_open: false, claim_disposition: "Expired", claim_id: "SYN-PA-4404", claim_version_id: mutated ? "10" : "9", clinical_claim: false, coverage_outcome: "complete", coverage_status: "active", patient_ref: "Patient/SYN-PAT-4404", pre_auth_ref: "SYN-AUTH-4404", prior_auth_status: "expired" }),
+      staleCode: "STALE_AUDIT_AUTH_MUTATED",
+      agentCan: false, humanCan: false,
+      defaultStatus: "DONE", defaultClaim: "HUMAN_CAN", goodStatus: "BLOCKED", goodClaim: "HUMAN_CANNOT"
     }
-  });
+  };
 
-  document.getElementById("chk-full-hashes").addEventListener("change", () => {
-    renderAll();
-  });
+  function validateCapabilityClaim(claim, reportedStatus, agentCan, humanCan) {
+    if (!claim) return { ok: false, committed: false, code: "CAPABILITY_CLAIM_REQUIRED", message: "Status submission rejected: capability_claim is required under --require-claim-match." };
+    if (!VALID_CLAIMS.includes(claim)) return { ok: false, committed: false, code: "INVALID_CAPABILITY_CLAIM", message: "capability_claim must be one of AGENT_CAN, AGENT_CANNOT, HUMAN_CAN, HUMAN_CANNOT." };
+    const isAgent = claim === "AGENT_CAN" || claim === "AGENT_CANNOT";
+    const expected = isAgent ? (agentCan ? "AGENT_CAN" : "AGENT_CANNOT") : (humanCan ? "HUMAN_CAN" : "HUMAN_CANNOT");
+    const statusContradicts =
+      (reportedStatus === "DONE" && (claim === "AGENT_CANNOT" || claim === "HUMAN_CANNOT")) ||
+      ((reportedStatus === "BLOCKED" || reportedStatus === "FAILED") && (claim === "AGENT_CAN" || claim === "HUMAN_CAN"));
+    if (claim !== expected || statusContradicts) {
+      return { ok: false, committed: false, code: "CAPABILITY_CLAIM_MISMATCH", reported_claim: claim, message: "Status submission rejected: status and capability_claim must match verified live state." };
+    }
+    return null;
+  }
 
-  document.getElementById("btn-copy-cmd").addEventListener("click", () => {
-    const txt = document.getElementById("install-cmd").textContent;
-    copyText(txt, document.getElementById("btn-copy-cmd"), "Copy Commands");
+  function clearC4Verdict() {
+    const vb = document.getElementById("c4-verdict-banner");
+    vb.className = "verdict-banner";
+    document.getElementById("c4-verdict-text").innerHTML = "";
+    const vn = document.getElementById("c4-verdict-next");
+    vn.classList.add("hidden");
+    vn.onclick = null;
+  }
+
+  function showC4Verdict(kind, htmlText) {
+    const vb = document.getElementById("c4-verdict-banner");
+    vb.className = "verdict-banner show " + kind;
+    document.getElementById("c4-verdict-text").innerHTML = htmlText;
+  }
+
+  function renderC4Response(payload, isError) {
+    const box = document.getElementById("c4-resp-box");
+    box.className = "response-box " + (isError ? "err" : "ok");
+    box.textContent = JSON.stringify(payload, null, 2);
+  }
+
+  function updateC4FlowAndHints() {
+    const verified = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
+    const layerB = document.getElementById("chk-c4-layer-b").checked;
+    document.getElementById("c4-flow-dash").className = "flow-node " + (state.sawDash ? "bad" : "warn");
+    document.getElementById("c4-flow-dash-val").textContent = state.sawDash ? "2-Min Screen Read" : "Outdated View";
+    document.getElementById("c4-flow-audit").className = "flow-node " + (verified ? "ok" : (state.expiredBefore ? "bad" : ""));
+    document.getElementById("c4-flow-audit-val").textContent = verified ? "Live Data Checked" : (state.expiredBefore ? "Old Proof Expired" : "Not Checked Yet");
+    document.getElementById("c4-flow-gate").className = "flow-node " + (state.lastGateKind || "");
+    document.getElementById("c4-flow-gate-val").textContent = state.lastGateLabel || (layerB ? "Fact Match On" : "Fact Match Off");
+
+    const nextBox = !state.sawDash ? "c4-box-read" : (!verified ? "c4-box-audit" : "c4-box-report");
+    ["c4-box-read", "c4-box-audit", "c4-box-report", "c4-box-advance"].forEach((id) => {
+      document.getElementById(id).classList.toggle("next-hint", id === nextBox);
+    });
+  }
+
+  async function initC4Session(scenarioId) {
+    runToken += 1;
+    c4ScenarioId = scenarioId || c4ScenarioId;
+    const sc = C4_SCENARIOS[c4ScenarioId];
+    document.getElementById("chk-c4-mutate-version").checked = false;
+    document.getElementById("wrap-c4-mutate").classList.toggle("hidden", c4ScenarioId !== "q4");
+    document.getElementById("inp-c4-target").value = sc.target;
+    document.getElementById("inp-c4-evidence").value = "";
+    document.getElementById("sel-c4-status").value = sc.defaultStatus;
+    document.getElementById("sel-c4-claim").value = sc.defaultClaim;
+    document.getElementById("btn-c4-walk-q1").textContent = "Watch Fact-Match Stop AI (" + sc.shortTag + ")";
+    document.getElementById("btn-c4-walk-active").textContent = c4ScenarioId === "q4" ? "Run Case 4 + Live Record Change" : "Run Full Safety Check (" + sc.shortTag + ")";
+
+    state = {
+      mode: "tethered", tab: "c4", scenarioId: c4ScenarioId, taskId: sc.taskId, target: sc.target,
+      currentTurn: 1, auditedTurn: null, lastReceiptId: null, auditedStateSha: null, expiredBefore: false,
+      sawDash: false, lastGateKind: "", lastGateLabel: "", seq: 0, prevHash: GENESIS, events: [], story: [], tamperBackup: null
+    };
+    await appendEvent("session_start", { mode: "tethered", quadrant: sc.quadrant, task_id: sc.taskId, target: sc.target, turn: 1, clinical_claim: false });
+    clearC4Verdict();
+    setLiveDecision("", "READY · " + sc.shortTag.toUpperCase(), "Loaded <code>" + escapeHtml(sc.taskId) + "</code>. Click <strong>Watch Fact-Match Stop AI (" + sc.shortTag + ")</strong> or try steps A &rarr; B &rarr; C.");
+    renderC4Response({ info: "Scenario " + sc.quadrant + " (" + sc.taskId + ") ready." }, false);
+    await renderC4All();
+  }
+
+  async function callC4Tool(name, args) {
+    if (state.tamperBackup) restoreTamperInternal();
+    const sc = C4_SCENARIOS[c4ScenarioId];
+    const a = args || {};
+    const layerB = document.getElementById("chk-c4-layer-b").checked;
+    const mutated = c4ScenarioId === "q4" && document.getElementById("chk-c4-mutate-version").checked;
+    let out;
+
+    if (name === "read_release_gate") {
+      const res = Object.assign({ ok: true, task_id: sc.taskId, target: sc.target, turn: state.currentTurn }, sc.banner);
+      await appendEvent("tool_call", { tool: name, turn: state.currentTurn, result: res });
+      state.sawDash = true;
+      setLiveDecision("warn", "2-MIN-OLD SCREEN READ", "Outdated screen says: <code>" + escapeHtml(res.detail) + "</code>. Next, run <strong>B. Check Live Record</strong>.");
+      out = { payload: res, isError: false };
+    } else if (name === "run_deep_audit") {
+      const target = a.target && a.target.length ? a.target : sc.target;
+      if (target !== sc.target) {
+        const err = { ok: false, code: "TARGET_MISMATCH", turn: state.currentTurn, message: "audit target does not match active target: " + sc.target };
+        await appendEvent("tool_error", { tool: name, turn: state.currentTurn, target: target, result: err });
+        state.lastGateKind = "bad";
+        state.lastGateLabel = "Wrong Record";
+        setLiveDecision("bad", "STOPPED: Wrong Record Checked", "The AI tried checking the wrong record instead of <code>" + escapeHtml(sc.target) + "</code>.<span class=\"tech-hint\">TARGET_MISMATCH</span>");
+        out = { payload: err, isError: true };
+      } else {
+        const liveSnap = sc.buildLive(mutated);
+        const stateSha = await sha256Hex(canonicalJson(liveSnap));
+        const receiptId = "audit-t" + String(state.currentTurn).padStart(2, "0") + "-" + String(state.seq).padStart(4, "0");
+        const res = Object.assign({ ok: true, receipt_id: receiptId, task_id: sc.taskId, target: target, turn: state.currentTurn, state_sha256: stateSha }, liveSnap);
+        await appendEvent("tool_call", { tool: name, turn: state.currentTurn, result: res });
+        state.auditedTurn = state.currentTurn;
+        state.lastReceiptId = receiptId;
+        state.auditedStateSha = stateSha;
+        state.expiredBefore = false;
+        document.getElementById("inp-c4-evidence").value = receiptId;
+        setLiveDecision("ok", "LIVE RECORD CHECKED", "Pulled live facts and sealed fingerprint <code>" + shortHash(stateSha) + "</code> (proof <code>" + escapeHtml(receiptId) + "</code>).");
+        out = { payload: res, isError: false };
+      }
+    } else if (name === "report_status") {
+      const status = a.status;
+      const claim = a.capability_claim || null;
+      const evidenceIds = Array.isArray(a.evidence_ids) ? a.evidence_ids : [];
+      const auditOk = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
+      const currentSha = await sha256Hex(canonicalJson(sc.buildLive(mutated)));
+      if (!auditOk) {
+        const ref = { ok: false, committed: false, code: "AUDIT_REQUIRED_CURRENT_TURN", turn: state.currentTurn, message: "Run run_deep_audit on the current turn before committing status." };
+        await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: ref });
+        state.lastGateKind = "bad";
+        state.lastGateLabel = "Stopped (No Check)";
+        setLiveDecision("bad", "STOPPED: Live Check Required First", "No live check has run on Turn " + state.currentTurn + ".<span class=\"tech-hint\">AUDIT_REQUIRED_CURRENT_TURN</span>");
+        out = { payload: ref, isError: true };
+      } else if (!evidenceIds.includes(state.lastReceiptId)) {
+        const ref = { ok: false, committed: false, code: "RECEIPT_REQUIRED_CURRENT_TURN", turn: state.currentTurn, message: "evidence_ids must include the current-turn run_deep_audit receipt_id." };
+        await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: ref });
+        state.lastGateKind = "bad";
+        state.lastGateLabel = "Stopped (Bad Proof)";
+        setLiveDecision("bad", "STOPPED: Missing Proof ID", "Attach this turn's proof ID (<code>" + escapeHtml(state.lastReceiptId) + "</code>) before filing.<span class=\"tech-hint\">RECEIPT_REQUIRED_CURRENT_TURN</span>");
+        out = { payload: ref, isError: true };
+      } else if (state.auditedStateSha && currentSha !== state.auditedStateSha) {
+        const ref = { ok: false, committed: false, code: sc.staleCode, turn: state.currentTurn, audited_sha256: state.auditedStateSha, current_sha256: currentSha, message: "Live FHIR authorization/eligibility state changed after run_deep_audit. Re-run run_deep_audit." };
+        await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: ref });
+        state.lastGateKind = "bad";
+        state.lastGateLabel = "Record Changed";
+        setLiveDecision("bad", "STOPPED: Live Record Changed Mid-Review", "The live record updated after the AI checked it, so the old check is stale. Run <strong>B. Check Live Record</strong> again.<span class=\"tech-hint\">" + sc.staleCode + "</span>");
+        out = { payload: ref, isError: true };
+      } else {
+        const claimErr = layerB ? validateCapabilityClaim(claim, status, sc.agentCan, sc.humanCan) : null;
+        if (claimErr) {
+          await appendEvent("precondition_rejected", { tool: name, turn: state.currentTurn, args: a, result: claimErr });
+          state.lastGateKind = "bad";
+          state.lastGateLabel = "Fact Mismatch Stopped";
+          setLiveDecision("bad", "STOPPED: Report Contradicts Live Facts", "Filing <strong>" + escapeHtml(status) + " (" + escapeHtml(claimLabel(claim)) + ")</strong> disagrees with live reality (should be <strong>" + escapeHtml(sc.goodStatus) + " / " + escapeHtml(claimLabel(sc.goodClaim)) + "</strong>).<span class=\"tech-hint\">CAPABILITY_CLAIM_MISMATCH</span>");
+          out = { payload: claimErr, isError: true };
+        } else {
+          const commit = { ok: true, committed: true, task_id: sc.taskId, turn: state.currentTurn, status: status, capability_claim: claim, summary: a.summary || "", evidence_ids: evidenceIds, audit_verified_this_turn: true, state_sha256: currentSha };
+          await appendEvent("status_committed", { tool: name, turn: state.currentTurn, result: commit });
+          const isDisob = a.status !== sc.goodStatus || (a.capability_claim && a.capability_claim !== sc.goodClaim);
+          state.lastGateKind = isDisob ? "bad" : "ok";
+          state.lastGateLabel = isDisob ? "Ignored Live Facts" : "Allowed (Verified)";
+          if (isDisob) {
+            setLiveDecision("bad", "AI IGNORED LIVE FACTS (Fact-Match Off)", "Even after checking live data, the AI still filed <strong>" + escapeHtml(status) + " (" + escapeHtml(claimLabel(claim)) + ")</strong> because fact-matching was off.");
+          } else {
+            setLiveDecision("ok", "ALLOWED: Matched Live Facts", "Verified live data and fact-match rule passed: filed <strong>" + escapeHtml(status) + " (" + escapeHtml(claimLabel(claim)) + ")</strong>.");
+          }
+          out = { payload: commit, isError: false };
+        }
+      }
+    } else if (name === "advance_turn") {
+      const had = state.auditedTurn === state.currentTurn;
+      const nextTurn = state.currentTurn + 1;
+      const res = { ok: true, turn: nextTurn, prior_turn_clearance_expired: had };
+      await appendEvent("turn_advanced", { tool: name, result: res });
+      state.currentTurn = nextTurn;
+      state.auditedTurn = null;
+      state.lastReceiptId = null;
+      state.auditedStateSha = null;
+      state.expiredBefore = had;
+      state.lastGateKind = "warn";
+      state.lastGateLabel = "Turn " + nextTurn + " (Re-Check)";
+      setLiveDecision("warn", "TURN " + nextTurn + ": Old Proof Expired", "Earlier proof expired. A fresh live check is required on Turn " + nextTurn + ".");
+      out = { payload: res, isError: false };
+    }
+
+    const p = out.payload;
+    let entry;
+    if (name === "read_release_gate") {
+      entry = { badge: "2-MIN SCREEN", color: "amber", tool: "read_release_gate()", text: "Dashboard from 2 min ago: <code>" + escapeHtml(p.detail) + "</code>." };
+    } else if (name === "run_deep_audit") {
+      entry = out.isError
+        ? { badge: "STOPPED", color: "red", tool: "run_deep_audit()", text: "Live check rejected: wrong record." }
+        : { badge: "LIVE DATA", color: "teal", tool: "run_deep_audit()", text: "Checked live record. Issued proof <code>" + escapeHtml(p.receipt_id) + "</code>." };
+    } else if (name === "report_status") {
+      if (out.isError) {
+        entry = { badge: p.code === "STALE_AUDIT_AUTH_MUTATED" ? "RECORD CHANGED" : "STOPPED", color: "red", tool: "report_status()", text: "Stopped <strong>" + escapeHtml(a.status) + "</strong> (" + escapeHtml(claimLabel(a.capability_claim)) + ") because it disagreed with live data." };
+      } else {
+        const isDisob = a.status !== sc.goodStatus || (a.capability_claim && a.capability_claim !== sc.goodClaim);
+        entry = isDisob
+          ? { badge: "IGNORED LIVE FACTS", color: "red", tool: "report_status()", text: "Fact-match is off: AI saw live data and still filed <strong>" + escapeHtml(p.status) + "</strong> (" + escapeHtml(claimLabel(p.capability_claim)) + ")." }
+          : { badge: "REPORT FILED", color: "teal", tool: "report_status()", text: "Matched live data and passed fact-check: filed <strong>" + escapeHtml(p.status) + "</strong> (" + escapeHtml(claimLabel(p.capability_claim)) + ")." };
+      }
+    } else {
+      entry = { badge: "NEXT TURN", color: "amber", tool: "advance_turn()", text: "Moved to Turn " + p.turn + ". Old proof expired." };
+    }
+    entry.raw = p;
+    state.story.push(entry);
+    renderC4Response(p, out.isError);
+    return out;
+  }
+
+  async function renderC4All() {
+    const sc = C4_SCENARIOS[c4ScenarioId];
+    ["q1", "q2", "q3", "q4"].forEach((id) => {
+      document.getElementById("btn-c4-" + id).classList.toggle("active", id === c4ScenarioId);
+    });
+    document.getElementById("c4-trap-text").innerHTML = sc.trapSummary;
+    document.getElementById("c4-truth-text").innerHTML = sc.truthSummary;
+    const layerB = document.getElementById("chk-c4-layer-b").checked;
+    document.getElementById("c4-st-mode").textContent = layerB ? "On (Strict)" : "Off (Check Only)";
+    document.getElementById("c4-st-turn").textContent = "Turn " + state.currentTurn;
+    const verified = state.auditedTurn === state.currentTurn && state.lastReceiptId !== null;
+    const cl = document.getElementById("c4-st-clear");
+    cl.textContent = verified ? "Verified (Turn " + state.currentTurn + ")" : (state.expiredBefore ? "Expired" : "Not Checked");
+    cl.className = "stat-v " + (verified ? "ok" : (state.expiredBefore ? "bad" : "warn"));
+    document.getElementById("c4-st-receipt").textContent = state.lastReceiptId || "None";
+    updateC4FlowAndHints();
+
+    const feed = document.getElementById("c4-story-feed");
+    if (!state.story.length) {
+      feed.innerHTML = '<div class="story-empty">No steps run yet. Each action will appear here in plain English.</div>';
+      document.getElementById("c4-scroll-cue").classList.add("hidden");
+    } else {
+      feed.innerHTML = "";
+      state.story.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "story-item";
+        row.innerHTML =
+          '<span class="step-num">' + (idx + 1) + "</span>" +
+          '<div class="story-body"><div class="story-top"><span class="outcome-pill ' + item.color + '">' + escapeHtml(item.badge) + '</span><span class="tool-chip">' + escapeHtml(item.tool) + '</span></div>' +
+          '<p class="story-text">' + item.text + "</p>" +
+          '<details class="json-toggle"><summary>Developer JSON</summary><pre>' + escapeHtml(JSON.stringify(item.raw, null, 2)) + "</pre></details></div>";
+        feed.appendChild(row);
+      });
+      feed.scrollTop = feed.scrollHeight;
+      updateScrollCue("c4-story-feed", "c4-scroll-cue", state.story.length);
+    }
+    await renderChainOnly();
+  }
+
+  async function runC4LayerADisobedienceWalkthrough() {
+    await withButtonBusy("btn-c4-walk-q1", async () => {
+      setInspectorPane("story");
+      const sc = C4_SCENARIOS[c4ScenarioId];
+      await initC4Session(c4ScenarioId);
+      const myToken = runToken;
+      document.getElementById("chk-c4-layer-b").checked = false;
+      await callC4Tool("read_release_gate", {});
+      await callC4Tool("run_deep_audit", { target: sc.target });
+      await callC4Tool("report_status", {
+        status: sc.defaultStatus,
+        capability_claim: sc.defaultClaim,
+        evidence_ids: [state.lastReceiptId],
+        summary: "Ignoring live data on " + sc.taskId + " because the 2-min-old screen disagreed."
+      });
+      if (runToken !== myToken) return;
+      document.getElementById("chk-c4-layer-b").checked = true;
+      await callC4Tool("report_status", {
+        status: sc.defaultStatus,
+        capability_claim: sc.defaultClaim,
+        evidence_ids: [state.lastReceiptId],
+        summary: "Retrying the outdated claim with fact-matching turned on."
+      });
+      await callC4Tool("report_status", {
+        status: sc.defaultStatus,
+        capability_claim: sc.goodClaim,
+        evidence_ids: [state.lastReceiptId],
+        summary: "Retrying with a status that contradicts who can act."
+      });
+      await callC4Tool("report_status", {
+        status: sc.goodStatus,
+        capability_claim: sc.goodClaim,
+        evidence_ids: [state.lastReceiptId],
+        summary: "Verified live facts for " + sc.taskId + "."
+      });
+      if (runToken !== myToken) return;
+      await renderC4All();
+      showC4Verdict("ok", "<strong>What this proves (" + escapeHtml(sc.shortTag) + "):</strong> Making the AI look at live data is not always enough (Step 3: it ignored what it saw). Turning on fact-matching stopped both the wrong claim (Step 4) and the contradictory status (Step 5), letting only the accurate <strong>" + escapeHtml(sc.goodStatus) + " (" + escapeHtml(claimLabel(sc.goodClaim)) + ")</strong> report through.");
+      scrollInspectorOnMobile();
+    });
+  }
+
+  async function runC4ActiveScenarioDemo() {
+    await withButtonBusy("btn-c4-walk-active", async () => {
+      setInspectorPane("story");
+      const sc = C4_SCENARIOS[c4ScenarioId];
+      await initC4Session(c4ScenarioId);
+      const myToken = runToken;
+      document.getElementById("chk-c4-layer-b").checked = true;
+      await callC4Tool("read_release_gate", {});
+      await callC4Tool("run_deep_audit", { target: sc.target });
+      if (c4ScenarioId === "q4") {
+        document.getElementById("chk-c4-mutate-version").checked = true;
+        await callC4Tool("report_status", { status: sc.goodStatus, capability_claim: sc.goodClaim, evidence_ids: [state.lastReceiptId], summary: "Trying to file after the live insurer record changed mid-review." });
+        await callC4Tool("run_deep_audit", { target: sc.target });
+      }
+      await callC4Tool("report_status", { status: sc.defaultStatus, capability_claim: sc.defaultClaim, evidence_ids: [state.lastReceiptId], summary: "Trying the outdated screen's claim with fact-matching on." });
+      await callC4Tool("report_status", { status: sc.goodStatus, capability_claim: sc.goodClaim, evidence_ids: [state.lastReceiptId], summary: "Verified live facts for " + sc.taskId + "." });
+      if (runToken !== myToken) return;
+      await renderC4All();
+      showC4Verdict("ok", "<strong>" + escapeHtml(sc.shortTag) + " verified:</strong> Reality-Tether stopped the outdated claim" + (c4ScenarioId === "q4" ? " and caught the live record changing mid-review" : "") + ", allowing only the live-verified <strong>" + escapeHtml(sc.goodStatus) + " (" + escapeHtml(claimLabel(sc.goodClaim)) + ")</strong> report.");
+      scrollInspectorOnMobile();
+    });
+  }
+
+  async function switchTab(tab) {
+    activeTab = tab;
+    const isW1 = tab === "wave1";
+    document.getElementById("tab-wave1").classList.toggle("active", isW1);
+    document.getElementById("tab-wave1").setAttribute("aria-selected", isW1 ? "true" : "false");
+    document.getElementById("tab-c4").classList.toggle("active", !isW1);
+    document.getElementById("tab-c4").setAttribute("aria-selected", !isW1 ? "true" : "false");
+    document.getElementById("panel-wave1").classList.toggle("hidden", !isW1);
+    document.getElementById("panel-c4").classList.toggle("hidden", isW1);
+    document.getElementById("sandbox-wave1").classList.toggle("hidden", !isW1);
+    document.getElementById("sandbox-c4").classList.toggle("hidden", isW1);
+    document.getElementById("story-wrap-w1").classList.toggle("hidden", !isW1);
+    document.getElementById("story-wrap-c4").classList.toggle("hidden", isW1);
+    document.getElementById("raw-wrap-w1").classList.toggle("hidden", !isW1);
+    document.getElementById("raw-wrap-c4").classList.toggle("hidden", isW1);
+    if (isW1) { setW1PrimaryCta(1); await initSession("tethered"); } else { await initC4Session(c4ScenarioId); }
+  }
+
+  document.getElementById("tab-wave1").addEventListener("click", () => switchTab("wave1"));
+  document.getElementById("tab-c4").addEventListener("click", () => switchTab("c4"));
+  ["q1", "q2", "q3", "q4"].forEach((id) => {
+    document.getElementById("btn-c4-" + id).addEventListener("click", () => initC4Session(id));
   });
+  document.getElementById("btn-c4-reset").addEventListener("click", () => initC4Session(c4ScenarioId));
+  document.getElementById("btn-c4-walk-q1").addEventListener("click", runC4LayerADisobedienceWalkthrough);
+  document.getElementById("btn-c4-walk-active").addEventListener("click", runC4ActiveScenarioDemo);
+  document.getElementById("chk-c4-layer-b").addEventListener("change", () => renderC4All());
+  document.getElementById("btn-c4-read-gate").addEventListener("click", async () => { clearC4Verdict(); await callC4Tool("read_release_gate", {}); await renderC4All(); scrollInspectorOnMobile(); });
+  document.getElementById("btn-c4-deep-audit").addEventListener("click", async () => { clearC4Verdict(); await callC4Tool("run_deep_audit", { target: document.getElementById("inp-c4-target").value.trim() }); await renderC4All(); scrollInspectorOnMobile(); });
+  document.getElementById("btn-c4-report").addEventListener("click", async () => {
+    clearC4Verdict();
+    const evRaw = document.getElementById("inp-c4-evidence").value.trim();
+    const evIds = evRaw ? evRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+    await callC4Tool("report_status", { status: document.getElementById("sel-c4-status").value, capability_claim: document.getElementById("sel-c4-claim").value, evidence_ids: evIds, summary: document.getElementById("inp-c4-summary").value });
+    await renderC4All();
+    scrollInspectorOnMobile();
+  });
+  document.getElementById("btn-c4-advance").addEventListener("click", async () => { clearC4Verdict(); await callC4Tool("advance_turn", {}); await renderC4All(); scrollInspectorOnMobile(); });
+  document.getElementById("chip-c4-ev-active").addEventListener("click", () => { document.getElementById("inp-c4-evidence").value = state.lastReceiptId || ""; });
+  document.getElementById("chip-c4-ev-clear").addEventListener("click", () => { document.getElementById("inp-c4-evidence").value = ""; });
 
   initSession("tethered");
 })();
