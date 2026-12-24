@@ -29,13 +29,25 @@ else:
 
 
 class MCPStdioClient:
-    def __init__(self, mode: str, log_file: Path, *, workspace: Path | None = None) -> None:
+    def __init__(
+        self,
+        mode: str,
+        log_file: Path,
+        *,
+        workspace: Path | None = None,
+        repo: Path | None = None,
+        extra_args: list[str] | None = None,
+    ) -> None:
         server_py = Path(__file__).resolve().parent / "server.py"
         self._stack = contextlib.ExitStack()
         self._stderr_fh = self._stack.enter_context(tempfile.TemporaryFile(mode="w+t", encoding="utf-8"))  # noqa: SIM115 - managed by ExitStack
         command = [sys.executable, str(server_py), "--mode", mode, "--log-file", str(log_file)]
         if workspace is not None:
             command.extend(["--workspace", str(workspace)])
+        if repo is not None:
+            command.extend(["--repo", str(repo)])
+        if extra_args:
+            command.extend(extra_args)
         try:
             self.proc = subprocess.Popen(
                 command,

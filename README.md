@@ -10,7 +10,7 @@
 
 ## Try It in 30 Seconds
 
-**[Filesystem evaluation](evals/README.md)** — Run `python3 -m evals.runner` from a checkout to score 30 scripted MCP decisions against real files. This offline exercise is separate from the Wave 1 study.
+**[Filesystem evaluation](evals/README.md)** — Run `python3 -m evals.runner` from a checkout to score 30 scripted MCP decisions against real files. This offline exercise is separate from the Wave 1 study. For live local Python/Git coding-agent sessions (`--repo DIR`), see [mcp_reality_tether/README.md](mcp_reality_tether/README.md#5-practical-coding-agent-gate---repo-dir-live-git--pytest-freshness).
 
 - **Try in your browser (no install):** [Live Reality-Tether Interactive Playground](https://floppykit.github.io/reality-tether/) (static GitHub Pages from `docs/index.html`, real SHA-256 event chain and tamper test; also opens locally offline).
 - **Install MCP in Cursor (1-click):** [Add `reality-tether` to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=reality-tether&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0Zsb3BweUtpdC9yZWFsaXR5LXRldGhlciIsInJlYWxpdHktdGV0aGVyLW1jcCIsIi0tbW9kZSIsInRldGhlcmVkIl19) (runs tethered mode via `uvx`).

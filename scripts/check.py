@@ -14,9 +14,8 @@ MAX_FILE = 400
 MAX_FUNCTION = 80
 
 # Freeze oversized v0.1.1 code at its current size until it is split.
-FILE_CAPS = {"mcp_reality_tether/server.py": 492, "paper/generate_figures.py": 1201}
+FILE_CAPS = {"paper/generate_figures.py": 1201}
 FUNCTION_CAPS = {
-    ("mcp_reality_tether/server.py", "ReleaseSandboxState.call_tool"): 140,
     ("verify_and_demo.py", "cmd_verify"): 84,
     ("paper/generate_figures.py", "build_fig1"): 293,
     ("paper/generate_figures.py", "build_fig2"): 112,

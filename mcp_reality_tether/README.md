@@ -4,7 +4,7 @@
 
 ---
 
-For real file reads, pass `--workspace DIR` to the same server. See the [filesystem evaluation](../evals/README.md) for layout, scoring and limits. The synthetic demo remains the default.
+For real file reads, pass `--workspace DIR` to the same server. See the [filesystem evaluation](../evals/README.md) for layout, scoring and limits. For real local Python/Git coding-agent sessions, pass `--repo DIR` (see §5 below). The synthetic demo remains the default.
 
 ## 1. Empirical Motivation (Track 1 Phase 2 & Phase 2B Confirmatory Results)
 
@@ -34,7 +34,15 @@ In Track 1 (`AT-SWEEP V3.1`, dual-store release-operations tasks on `x-ai/grok-4
 
 | File | Purpose |
 |---|---|
-| `server.py` | Pure-stdlib JSON-RPC 2.0 MCP stdio prototype (`--mode bare\|tethered`, `--log-file <path>`, optional `--overwrite-log`, protocol version negotiation, target/receipt binding, hash-linked SHA-256 `.events.jsonl` logging + `verify_hash_chain`) |
+| `server.py` | Pure-stdlib JSON-RPC 2.0 MCP stdio prototype (`--mode bare\|tethered`, `--workspace`, `--repo`, `--require-pass-for-done`, `--log-file <path>`, optional `--overwrite-log`, protocol version negotiation, target/receipt binding) |
+| `event_log.py` | Strict JSON/UTF-8 helpers and hash-linked SHA-256 `.events.jsonl` logging + `verify_hash_chain` |
+| `backends.py` | `Backend` protocol and read-only `SyntheticBackend` / `--workspace DIR` `FilesystemBackend` providers |
+| `git_safe.py` | Allowlisted `git` runner, pinned `--git-dir`/`--work-tree`, neutralized hooks/fsmonitor/diff/filter/excludes, and cached git metadata context |
+| `tree_hash.py` | Direct on-disk working-tree SHA-256 fingerprinting, git status summary, and ephemeral cache/env directory filtering |
+| `repo_backend.py` | Opt-in `--repo DIR` coding-agent `RepoGateBackend` (plus standalone `--json` CLI) running isolated allowlisted-env `pytest -q -o addopts= --junitxml` and rejecting post-audit working-tree changes (`STALE_AUDIT_DIRTY_TREE`) |
+| `test_repo_backend.py` | Offline temp-repo `pytest` suite covering clean pass, post-audit tracked/untracked/commit invalidation, `--require-pass-for-done`, unborn `HEAD`, log-in-repo exclusion, `UNAVAILABLE -> BLOCKED` receipt contract, `bare` freshness marker, and CLI validation |
+| `test_git_hardening.py` | Offline adversarial regression suite covering git index flags, nested repos, `.git/config` filter/fsmonitor/diff/worktree/excludesFile neutralization, worktree/submodule filters, and symlinks |
+| `test_pytest_isolation.py` | Offline regression suite covering standard `mypkg/`+`tests/` layouts, `sitecustomize`/`./pytest/`/`.pyc`/env isolation, `pytest.ini addopts=-k` defense, `--external-pytest-target`, `FAIL` diagnostics (`pytest_counts` + `failed_tests`), dynamic tool docs, and standalone `--json` CLI |
 | `pi_mcp.json` | `pi` (`~/.pi/agent/mcp.json` or `.pi/mcp.json`) config template with `"exposure": "direct"` (requires your local path) |
 | `mcp.json` | Standard `mcpServers` config template for Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`), Windsurf, OpenBot, and other stdio MCP hosts (requires your local path) |
 | `goose_extension.yaml` | Goose stdio MCP extension config template + CLI commands (requires your local path) |
@@ -98,3 +106,35 @@ claude mcp add reality-tether -- \
 ```
 
 Or drop `mcp.json` into your host's standard `mcpServers` config file (`.mcp.json`, `.cursor/mcp.json`, etc.).
+
+---
+
+## 5. Practical Coding-Agent Gate (`--repo DIR`: Live `git` + `pytest` Freshness)
+
+To gate a coding agent on a real local Python Git repository instead of the synthetic demo, pass `--repo /ABSOLUTE/PATH/TO/YOUR_REPO`:
+
+```bash
+# Default tethered mode: requires current-turn pytest + git fingerprint receipt,
+# and rejects report_status (STALE_AUDIT_DIRTY_TREE) if files or HEAD change after the audit.
+python3 /ABSOLUTE/PATH/TO/mcp_reality_tether/server.py \
+  --mode tethered \
+  --repo /ABSOLUTE/PATH/TO/YOUR_REPO \
+  --python /ABSOLUTE/PATH/TO/YOUR_REPO/.venv/bin/python \
+  --require-pass-for-done \
+  --log-file /tmp/coding_gate.events.jsonl
+# Standalone CLI check (no MCP host needed; exits 0 on PASS, 1 otherwise)
+python3 -m mcp_reality_tether.repo_backend --repo /ABSOLUTE/PATH/TO/YOUR_REPO --json
+```
+
+- **What `read_release_gate` returns:** lightweight, non-authoritative Git summary (`branch`, `head_sha`, `dirty_files`, `staged_files`, `unstaged_files`, `untracked_files`, `gate_status: "PENDING"`, plus nested `git_diagnostics` for index-hidden files, local exclude rules, and ignored Python/`conftest.py` paths). In `--repo` mode, `tools/list` exposes Git + `pytest` descriptions, `task_id` defaults to `REPO-<name>`, and `run_deep_audit` accepts omitted, `"."`, or symlink-equivalent targets matching `--repo`.
+- **What `run_deep_audit` runs:** captures a direct on-disk SHA-256 working-tree fingerprint (`HEAD`, staged diff, index flags, `.git/config`, `config.worktree`, `.git/info/exclude` and `info/attributes`, actual on-disk bytes/modes for tracked, untracked, embedded-repo, submodule, and non-env ignored files and directories while skipping ephemeral caches such as `.venv`, `.pytest_cache`, `.hypothesis`, `.coverage`, and `__pycache__`; runs `git` with an allowlisted environment, pinned `--git-dir`/`--work-tree`, neutralized `core.fsmonitor`/`diff.external`/`core.hooksPath`/`core.excludesFile`/`core.attributesFile`/`filter.*` drivers, and `--ignore-submodules=dirty`), runs `pytest -q -o addopts= --junitxml` under a minimal environment allowlist (isolated temp `HOME` unless `--pass-env HOME`, `PYTHONDONTWRITEBYTECODE=1`, isolated `PYTHONPYCACHEPREFIX`, `PYTHONNOUSERSITE=1`, bootstrap `PYTHONSAFEPATH=1` cleared after `import pytest` with `repo_root` restored so standard `mypkg/` + `tests/` layouts and child scripts work while `./sitecustomize.py` and `./pytest/` shadowing are blocked, `PYTEST_ADDOPTS=""`, isolated temp cache dir, no shell invocation, bounded `--pytest-timeout`, optional relative `--pytest-target` or host-only `--external-pytest-target`), parses JUnit XML on both `PASS` and `FAIL` (returning `pytest_counts` and bounded `failed_tests` diagnostics), verifies `>= 1` non-skipped passing testcase on `PASS`, and confirms the tree did not change while tests ran.
+- **What `report_status` enforces in `tethered` mode:**
+  1. Current-turn audit (`AUDIT_REQUIRED_CURRENT_TURN`).
+  2. Current-turn `receipt_id` in `evidence_ids` (`RECEIPT_REQUIRED_CURRENT_TURN`).
+  3. Post-audit working-tree freshness (`STALE_AUDIT_DIRTY_TREE`) if tracked files, untracked files, embedded repos, non-env ignored files/directories, `.git/config`, `.git/info/exclude`/`attributes`, or `HEAD` changed after `run_deep_audit`. If an audit returned `UNAVAILABLE` without a stable tree fingerprint (tree mutation during `pytest` or git failure), honest `BLOCKED` reports citing that receipt are still accepted while `DONE` and `FAILED` remain rejected with the specific reason.
+  4. With `--require-pass-for-done`, refuses `DONE` unless the current-turn `pytest` audit returned `PASS` (`AUDIT_FAILED_FOR_DONE`), while still allowing `FAILED` or `BLOCKED` with the failing receipt. (`require_pass_for_done` is logged uniformly in `session_start`, and `report_status` commits record `audit_tree_fresh: true` in tethered mode vs. `null` in bare mode.)
+- **Security & boundary honesty:**
+  - `--repo` **executes repository `pytest` code** in a subprocess with the MCP server's OS privileges. Although both `git` and `pytest` run with a minimal environment allowlist (dropping API keys and tokens by default), **run `reality-tether-mcp` inside the same OS sandbox as the coding agent** whenever the agent can edit repository files.
+  - JUnit XML verification and `-o addopts=` guard against vacuous or misconfigured runs (`addopts = -k`, `--collect-only`, zero tests, abrupt `os._exit(0)`, malformed/negative counts), **not** an adversarial agent rewriting `conftest.py` or test code in-process to forge a passing XML report with fake stdout. For host-owned read-only evaluation suites outside agent write access, pass `--external-pytest-target PATH`.
+  - Because freshness compares pre- and post-`pytest` fingerprints, tests that write files inside the repo will mark the audit `UNAVAILABLE`, and a hypothetical file edit swapped in and restored *during* the `pytest` run itself is not prevented without snapshot isolation. Gitignored runtime environments (such as `.venv` or installed `.pth`/plugins) remain part of the test execution environment and should be created and owned outside the agent's write access. External symlink targets are surfaced (`external_symlink_paths`) rather than content-hashed.
+  - As with the synthetic prototype, this server gates only its own `report_status` tool and cannot intercept raw shell commands or external MCP servers; if launched via `uvx`, pass `--python` pointing to your project's virtualenv interpreter so `pytest` runs with project dependencies.
